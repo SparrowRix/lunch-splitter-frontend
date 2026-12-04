@@ -70,6 +70,7 @@ export function App() {
     return (
       <NewBill
         groupId={groupId}
+        recognitionEnabled={me.features.receiptRecognition}
         onClose={() => {
           setScreen('home');
           window.scrollTo(0, 0);

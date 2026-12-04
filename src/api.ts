@@ -10,6 +10,14 @@ export interface Me {
   user: { id: string; fullName: string; card: Card | null };
   groups: { id: string; title: string }[];
   startGroupId: string | null;
+  features: { receiptRecognition: boolean };
+}
+
+export interface RecognizedReceipt {
+  items: { name: string; quantity: number; totalPrice: number }[];
+  serviceFeePercent: number | null;
+  receiptTotal: number | null;
+  warnings: string[];
 }
 
 export interface Member {
@@ -126,6 +134,8 @@ export const api = {
       `/groups/${groupId}/bills`,
       body,
     ),
+  recognizeReceipt: (groupId: string, image: { mediaType: 'image/jpeg'; image: string }) =>
+    request<RecognizedReceipt>('POST', `/groups/${groupId}/receipts/recognize`, image),
   debts: () => request<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] }>('GET', '/debts'),
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),
   setPaymentStatus: (billId: string, userId: string, status: PaymentStatus) =>

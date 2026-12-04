@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
 import { money, parseAmount } from '../format';
+import { prepareReceiptImage } from '../image';
 import { haptic } from '../telegram';
 
 interface Guest {
@@ -30,7 +31,17 @@ const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price:
  * процент → расчёт с сервера и подтверждение. Участник — это userId из группы
  * или ключ гостя, добавленного прямо здесь.
  */
-export function NewBill({ groupId, onClose, onCreated }: { groupId: string; onClose: () => void; onCreated: () => void }) {
+export function NewBill({
+  groupId,
+  recognitionEnabled,
+  onClose,
+  onCreated,
+}: {
+  groupId: string;
+  recognitionEnabled: boolean;
+  onClose: () => void;
+  onCreated: () => void;
+}) {
   const toast = useToast();
   const [data, setData] = useState<GroupMembers | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,6 +59,8 @@ export function NewBill({ groupId, onClose, onCreated }: { groupId: string; onCl
   const [feePercent, setFeePercent] = useState('15');
   const [receiptTotal, setReceiptTotal] = useState('');
 
+  const [scanning, setScanning] = useState(false);
+  const [scanNotes, setScanNotes] = useState<{ ok: boolean; lines: string[] } | null>(null);
   const [clientRequestId] = useState(() => crypto.randomUUID());
   const [preview, setPreview] = useState<SplitResult | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -100,6 +113,44 @@ export function NewBill({ groupId, onClose, onCreated }: { groupId: string; onCl
     setGuests((prev) => [...prev, { key, fullName }]);
     setSelected((prev) => [...prev, key]);
     setGuestName('');
+  };
+
+  /**
+   * Фото чека → позиции формы. Распознанное только заполняет форму: кто что ел,
+   * пользователь отмечает сам, и всё можно поправить перед расчётом.
+   */
+  const scanReceipt = async (file: File) => {
+    setScanning(true);
+    setScanNotes(null);
+    try {
+      const recognized = await api.recognizeReceipt(groupId, await prepareReceiptImage(file));
+      if (recognized.items.length === 0) {
+        haptic('warning');
+        setScanNotes({ ok: false, lines: recognized.warnings.length ? recognized.warnings : ['Taomlar topilmadi'] });
+        return;
+      }
+      const scanned: Item[] = recognized.items.map((it) => ({
+        id: nextItemId++,
+        name: it.name,
+        quantity: String(it.quantity),
+        price: String(it.totalPrice),
+        eaters: [],
+      }));
+      // Пустую заготовку заменяем, уже введённые позиции оставляем.
+      setItems((prev) => [...prev.filter((it) => it.name.trim() || it.price.trim()), ...scanned]);
+      if (recognized.serviceFeePercent !== null) setFeePercent(String(recognized.serviceFeePercent));
+      if (recognized.receiptTotal !== null) setReceiptTotal(String(recognized.receiptTotal));
+      haptic('success');
+      setScanNotes({
+        ok: true,
+        lines: [`${scanned.length} ta taom qo‘shildi — nomlar va narxlarni tekshiring, kim nima yeganini belgilang.`, ...recognized.warnings],
+      });
+    } catch (e) {
+      haptic('error');
+      setScanNotes({ ok: false, lines: [(e as Error).message] });
+    } finally {
+      setScanning(false);
+    }
   };
 
   const updateItem = (id: number, patch: Partial<Item>) =>
@@ -290,6 +341,34 @@ export function NewBill({ groupId, onClose, onCreated }: { groupId: string; onCl
 
         {step === 1 && (
           <>
+            {recognitionEnabled && (
+              <div className="card">
+                <label className={`scan${scanning ? ' busy' : ''}`}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    disabled={scanning}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void scanReceipt(file);
+                    }}
+                  />
+                  {scanning ? 'Chek o‘qilmoqda…' : '📷 Chekni skanerlash'}
+                </label>
+                <div className="hint small" style={{ marginTop: 8 }}>
+                  Rasmdan taomlar va narxlar avtomatik to‘ldiriladi. Rasm faqat o‘qish uchun yuboriladi va saqlanmaydi.
+                </div>
+                {scanNotes && (
+                  <div className={`notice${scanNotes.ok ? '' : ' error'}`} style={{ marginBottom: 0 }}>
+                    {scanNotes.lines.map((line) => (
+                      <div key={line}>{line}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {items.map((item, index) => {
               const allOn = participants.every((k) => item.eaters.includes(k));
               return (

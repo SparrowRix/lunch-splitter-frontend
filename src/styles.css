@@ -378,6 +378,23 @@ label.field > span {
   color: var(--danger);
 }
 
+label.scan {
+  display: block;
+  text-align: center;
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  padding: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--soft);
+}
+
+label.scan.busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .empty {
   text-align: center;
   color: var(--hint);
