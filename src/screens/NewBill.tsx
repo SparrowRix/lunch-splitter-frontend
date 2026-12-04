@@ -1,0 +1,524 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
+import { Spinner, useToast } from '../components/ui';
+import { money, parseAmount } from '../format';
+import { haptic } from '../telegram';
+
+interface Guest {
+  key: string;
+  fullName: string;
+}
+
+interface Item {
+  id: number;
+  name: string;
+  quantity: string;
+  price: string;
+  eaters: string[];
+}
+
+type Payer = { kind: 'person'; key: string } | { kind: 'other'; name: string };
+
+const FEE_PRESETS = [0, 10, 12, 15, 20];
+const STEP_TITLES = ['Kimlar tushlik qildi?', 'Taomlar', 'Kim to‘ladi?', 'Tekshirish'];
+
+let nextItemId = 1;
+const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', eaters: [] });
+
+/**
+ * Новый чек в 4 шага: участники → позиции и кто что ел → плательщик, карта и
+ * процент → расчёт с сервера и подтверждение. Участник — это userId из группы
+ * или ключ гостя, добавленного прямо здесь.
+ */
+export function NewBill({ groupId, onClose, onCreated }: { groupId: string; onClose: () => void; onCreated: () => void }) {
+  const toast = useToast();
+  const [data, setData] = useState<GroupMembers | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
+
+  const [selected, setSelected] = useState<string[]>([]);
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [guestName, setGuestName] = useState('');
+  const [items, setItems] = useState<Item[]>([newItem()]);
+  const [payer, setPayer] = useState<Payer | null>(null);
+  const [otherPayerName, setOtherPayerName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardHolder, setCardHolder] = useState('');
+  const [cardBank, setCardBank] = useState('');
+  const [feePercent, setFeePercent] = useState('15');
+  const [receiptTotal, setReceiptTotal] = useState('');
+
+  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const [preview, setPreview] = useState<SplitResult | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{
+    published: boolean;
+    publishPending?: boolean;
+    publishError?: string;
+    totalAmount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    api
+      .members(groupId)
+      .then((d) => {
+        setData(d);
+        const me = d.members.find((m) => m.isMe);
+        if (me) {
+          setSelected([me.userId]);
+          choosePayer({ kind: 'person', key: me.userId }, d.members);
+        }
+      })
+      .catch((e) => setLoadError((e as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId]);
+
+  const memberById = useMemo(() => new Map(data?.members.map((m) => [m.userId, m]) ?? []), [data]);
+  const nameOf = (key: string) => memberById.get(key)?.fullName ?? guests.find((g) => g.key === key)?.fullName ?? '?';
+  const participants = selected;
+
+  function choosePayer(next: Payer, members: Member[] = data?.members ?? []) {
+    setPayer(next);
+    const saved = next.kind === 'person' ? members.find((m) => m.userId === next.key)?.card : null;
+    setCardNumber(saved?.number ?? '');
+    setCardHolder(saved?.holder ?? '');
+    setCardBank(saved?.bank ?? '');
+  }
+
+  const toggleParticipant = (key: string) => {
+    haptic('light');
+    setSelected((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    // Убранный участник исчезает и из позиций.
+    setItems((prev) => prev.map((it) => ({ ...it, eaters: it.eaters.filter((k) => k !== key || !selected.includes(key)) })));
+  };
+
+  const addGuest = () => {
+    const fullName = guestName.trim();
+    if (!fullName) return;
+    const key = `guest-${Date.now().toString(36)}`;
+    setGuests((prev) => [...prev, { key, fullName }]);
+    setSelected((prev) => [...prev, key]);
+    setGuestName('');
+  };
+
+  const updateItem = (id: number, patch: Partial<Item>) =>
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  const toggleEater = (item: Item, key: string) => {
+    haptic('light');
+    updateItem(item.id, {
+      eaters: item.eaters.includes(key) ? item.eaters.filter((k) => k !== key) : [...item.eaters, key],
+    });
+  };
+
+  // ---- проверки шагов ----
+  const itemErrors = items.map((it) => {
+    if (!it.name.trim()) return 'Taom nomini yozing';
+    const price = parseAmount(it.price);
+    if (price === null) return 'Narxini yozing';
+    if (it.eaters.length === 0) return 'Kim yeganini belgilang';
+    return null;
+  });
+  const subtotal = items.reduce((acc, it) => acc + (parseAmount(it.price) ?? 0), 0);
+  const fee = Number(feePercent.replace(',', '.'));
+  const feeValid = Number.isFinite(fee) && fee >= 0 && fee <= 100;
+  const cardDigits = cardNumber.replace(/[\s-]/g, '');
+  const cardValid = /^\d{16}$/.test(cardDigits);
+  const receiptTotalValue = receiptTotal.trim() ? parseAmount(receiptTotal) : undefined;
+  const payerValid = payer?.kind === 'person' || (payer?.kind === 'other' && otherPayerName.trim().length > 0);
+
+  const canNext = [
+    participants.length > 0,
+    items.length > 0 && itemErrors.every((e) => e === null) && subtotal > 0,
+    payerValid && cardValid && feeValid && receiptTotalValue !== null,
+    preview !== null && !saving,
+  ][step];
+
+  const body = (): CreateBillBody => {
+    const usedGuests = guests.filter((g) => participants.includes(g.key) || (payer?.kind === 'person' && payer.key === g.key));
+    return {
+      clientRequestId,
+      serviceFeePercent: fee,
+      receiptTotal: receiptTotalValue ?? undefined,
+      items: items.map((it) => ({
+        name: it.name.trim(),
+        quantity: Number(it.quantity.replace(',', '.')) > 0 ? Number(it.quantity.replace(',', '.')) : 1,
+        totalPrice: parseAmount(it.price) ?? 0,
+        shares: it.eaters.map((participant) => ({ participant })),
+      })),
+      payer:
+        payer?.kind === 'other'
+          ? { fullName: otherPayerName.trim() }
+          : guests.some((g) => g.key === payer?.key)
+            ? { guestKey: payer!.key }
+            : { userId: (payer as { key: string }).key },
+      payerCard: { number: cardDigits, holder: cardHolder.trim() || undefined, bank: cardBank.trim() || undefined },
+      guests: usedGuests,
+    };
+  };
+
+  const goNext = async () => {
+    if (step === 2) {
+      setPreview(null);
+      setPreviewError(null);
+      setStep(3);
+      try {
+        const b = body();
+        setPreview(await api.preview(groupId, { items: b.items, serviceFeePercent: b.serviceFeePercent, receiptTotal: b.receiptTotal }));
+      } catch (e) {
+        setPreviewError((e as Error).message);
+      }
+      return;
+    }
+    if (step === 3) {
+      setSaving(true);
+      try {
+        const created = await api.createBill(groupId, body());
+        haptic('success');
+        setResult(created);
+        onCreated();
+      } catch (e) {
+        haptic('error');
+        toast((e as Error).message);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    setStep(step + 1);
+    window.scrollTo(0, 0);
+  };
+
+  const goBack = () => (step === 0 ? onClose() : setStep(step - 1));
+
+  if (loadError) {
+    return (
+      <div className="page">
+        <div className="notice error">{loadError}</div>
+        <button className="secondary" onClick={onClose}>
+          Orqaga
+        </button>
+      </div>
+    );
+  }
+  if (!data) return <Spinner />;
+
+  if (result) {
+    return (
+      <div className="page">
+        <div className="empty">
+          <div className="icon">{result.published ? '✅' : result.publishPending ? '⏳' : '💾'}</div>
+          <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 18 }}>Chek saqlandi · {money(result.totalAmount)} so‘m</div>
+          <p>
+            {result.published
+              ? 'Jadval guruhdagi mavzuga yuborildi. Ishtirokchilar «To‘ladim» tugmasini bosishadi.'
+              : result.publishPending
+                ? 'Telegram sekin javob bermoqda — jadval guruhda biroz keyinroq paydo bo‘ladi. Qarzlar ilovada allaqachon ko‘rinadi.'
+                : 'Guruhga yuborib bo‘lmadi, lekin qarzlar ilovada ko‘rinadi.'}
+          </p>
+          {!result.published && result.publishError && <div className="notice">{result.publishError}</div>}
+        </div>
+        <button className="primary" onClick={onClose}>
+          Tayyor
+        </button>
+      </div>
+    );
+  }
+
+  const people: { key: string; name: string; member?: Member }[] = [
+    ...data.members.map((m) => ({ key: m.userId, name: m.fullName, member: m })),
+    ...guests.map((g) => ({ key: g.key, name: g.fullName })),
+  ];
+
+  return (
+    <>
+      <div className="topbar">
+        <button className="back" onClick={goBack}>
+          ‹ {step === 0 ? 'Bekor' : 'Orqaga'}
+        </button>
+        <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
+          {STEP_TITLES[step]}
+        </h1>
+        <span style={{ width: 56 }} />
+      </div>
+      <div className="steps">
+        {STEP_TITLES.map((t, i) => (
+          <span key={t} className={i <= step ? 'on' : ''} />
+        ))}
+      </div>
+
+      <div className="page">
+        {!data.group.hasObetiTopic && step === 0 && (
+          <div className="notice">
+            Bot guruhdagi «Obeti» mavzusini hali bilmaydi — chek saqlanadi, lekin guruhga yuborilmaydi. Mavzu ichida
+            /obeti yozing.
+          </div>
+        )}
+
+        {step === 0 && (
+          <>
+            <h2>{data.group.title}</h2>
+            <div className="card">
+              {people.map((p) => (
+                <label className="check" key={p.key}>
+                  <input type="checkbox" checked={selected.includes(p.key)} onChange={() => toggleParticipant(p.key)} />
+                  <span className="grow ellipsis">
+                    {p.name}
+                    {p.member?.isMe && <span className="hint"> (siz)</span>}
+                  </span>
+                  {(!p.member || p.member.isGuest) && <span className="badge guest">mehmon</span>}
+                </label>
+              ))}
+            </div>
+            <h2>Mehmon qo‘shish</h2>
+            <div className="card row">
+              <input
+                placeholder="Ismi"
+                value={guestName}
+                maxLength={100}
+                onChange={(e) => setGuestName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addGuest()}
+              />
+              <button className="secondary small" onClick={addGuest} disabled={!guestName.trim()}>
+                Qo‘shish
+              </button>
+            </div>
+            <p className="hint small">Guruhda yo‘q, lekin tushlikda bo‘lganlar. Keyingi safar ro‘yxatda chiqadi.</p>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            {items.map((item, index) => {
+              const allOn = participants.every((k) => item.eaters.includes(k));
+              return (
+                <div className="card" key={item.id}>
+                  <div className="row between" style={{ marginBottom: 8 }}>
+                    <span className="hint small">#{index + 1}</span>
+                    {items.length > 1 && (
+                      <button className="ghost small" onClick={() => setItems((prev) => prev.filter((it) => it.id !== item.id))}>
+                        O‘chirish
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    placeholder="Taom nomi, masalan: Хаш"
+                    value={item.name}
+                    maxLength={120}
+                    onChange={(e) => updateItem(item.id, { name: e.target.value })}
+                  />
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <input
+                      style={{ width: 80, flex: 'none' }}
+                      inputMode="decimal"
+                      aria-label="Soni"
+                      value={item.quantity}
+                      onChange={(e) => updateItem(item.id, { quantity: e.target.value })}
+                    />
+                    <span className="hint">×</span>
+                    <input
+                      className="price"
+                      inputMode="numeric"
+                      placeholder="Jami narxi, so‘m"
+                      value={item.price}
+                      onChange={(e) => updateItem(item.id, { price: e.target.value.replace(/[^\d\s]/g, '') })}
+                    />
+                  </div>
+                  <div className="row between" style={{ margin: '12px 0 8px' }}>
+                    <span className="hint small">Kim yedi?</span>
+                    <button
+                      className="ghost small"
+                      onClick={() => updateItem(item.id, { eaters: allOn ? [] : [...participants] })}
+                    >
+                      {allOn ? 'Hech kim' : 'Hammasi'}
+                    </button>
+                  </div>
+                  <div className="chips">
+                    {participants.map((key) => (
+                      <button
+                        key={key}
+                        className={`chip${item.eaters.includes(key) ? ' on' : ''}`}
+                        onClick={() => toggleEater(item, key)}
+                      >
+                        {nameOf(key)}
+                      </button>
+                    ))}
+                  </div>
+                  {item.eaters.length > 1 && parseAmount(item.price) !== null && (
+                    <div className="hint small" style={{ marginTop: 8 }}>
+                      Har biriga ≈ {money((parseAmount(item.price) ?? 0) / item.eaters.length)} so‘m
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <button className="secondary" onClick={() => setItems((prev) => [...prev, newItem()])}>
+              + Taom qo‘shish
+            </button>
+            <div className="row between" style={{ margin: '16px 4px' }}>
+              <span className="hint">Taomlar jami</span>
+              <span className="amount">{money(subtotal)} so‘m</span>
+            </div>
+            {itemErrors.some(Boolean) && items.some((it) => it.name || it.price) && (
+              <p className="hint small">{itemErrors.map((e, i) => (e ? `#${i + 1}: ${e}` : null)).filter(Boolean).join(' · ')}</p>
+            )}
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h2>To‘lovchi</h2>
+            <div className="card">
+              <div className="chips">
+                {people
+                  .filter((p) => participants.includes(p.key) || !p.member?.isGuest)
+                  .map((p) => (
+                    <button
+                      key={p.key}
+                      className={`chip${payer?.kind === 'person' && payer.key === p.key ? ' on' : ''}`}
+                      onClick={() => choosePayer({ kind: 'person', key: p.key })}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                <button
+                  className={`chip${payer?.kind === 'other' ? ' on' : ''}`}
+                  onClick={() => choosePayer({ kind: 'other', name: '' })}
+                >
+                  Boshqa odam…
+                </button>
+              </div>
+              {payer?.kind === 'other' && (
+                <input
+                  style={{ marginTop: 10 }}
+                  placeholder="To‘lovchining ismi"
+                  value={otherPayerName}
+                  maxLength={100}
+                  onChange={(e) => setOtherPayerName(e.target.value)}
+                />
+              )}
+            </div>
+
+            <h2>Karta</h2>
+            <div className="card">
+              <label className="field">
+                <span>Karta raqami</span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="8600 0000 0000 0000"
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(e.target.value.replace(/[^\d\s]/g, '').slice(0, 19))}
+                />
+              </label>
+              <div className="row">
+                <label className="field grow">
+                  <span>Egasi (ixtiyoriy)</span>
+                  <input value={cardHolder} maxLength={100} onChange={(e) => setCardHolder(e.target.value)} />
+                </label>
+                <label className="field grow">
+                  <span>Bank (ixtiyoriy)</span>
+                  <input value={cardBank} maxLength={60} onChange={(e) => setCardBank(e.target.value)} />
+                </label>
+              </div>
+              <div className="hint small">Karta keyingi safar uchun saqlanadi.</div>
+            </div>
+
+            <h2>Xizmat haqi, %</h2>
+            <div className="card">
+              <div className="chips">
+                {FEE_PRESETS.map((p) => (
+                  <button key={p} className={`chip${fee === p ? ' on' : ''}`} onClick={() => setFeePercent(String(p))}>
+                    {p}%
+                  </button>
+                ))}
+                <input
+                  style={{ width: 90 }}
+                  inputMode="decimal"
+                  aria-label="Boshqa foiz"
+                  value={feePercent}
+                  onChange={(e) => setFeePercent(e.target.value)}
+                />
+              </div>
+              <label className="field" style={{ marginTop: 12, marginBottom: 0 }}>
+                <span>Chekdagi «Итого к оплате» (ixtiyoriy, tekshirish uchun)</span>
+                <input
+                  className="price"
+                  inputMode="numeric"
+                  placeholder={money(subtotal + Math.round((subtotal * (feeValid ? fee : 0)) / 100))}
+                  value={receiptTotal}
+                  onChange={(e) => setReceiptTotal(e.target.value.replace(/[^\d\s]/g, ''))}
+                />
+              </label>
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            {previewError && <div className="notice error">{previewError}</div>}
+            {!preview && !previewError && <Spinner />}
+            {preview && (
+              <>
+                {preview.totalDifference !== 0 && (
+                  <div className="notice">
+                    Chekdagi jami hisoblangandan {money(Math.abs(preview.totalDifference))} so‘m{' '}
+                    {preview.totalDifference > 0 ? 'ko‘p' : 'kam'}. Farq xizmat haqiga qo‘shildi — narxlarni tekshiring.
+                  </div>
+                )}
+                <div className="card">
+                  <table className="split">
+                    <tbody>
+                      {preview.participants.map((p) => (
+                        <tr key={p.participantKey}>
+                          <td>
+                            <div>{nameOf(p.participantKey)}</div>
+                            <div className="hint small">
+                              {p.shares.map((s) => items[s.itemIndex]?.name.trim()).join(', ')}
+                            </div>
+                          </td>
+                          <td className="num">
+                            <div className="amount">{money(p.totalDue)}</div>
+                            <div className="hint small">
+                              {money(p.itemsAmount)} + {money(p.serviceFeeAmount)}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="card">
+                  <div className="row between">
+                    <span className="hint">Taomlar</span>
+                    <span className="amount">{money(preview.subtotal)}</span>
+                  </div>
+                  <div className="row between" style={{ marginTop: 6 }}>
+                    <span className="hint">Xizmat haqi {fee}%</span>
+                    <span className="amount">{money(preview.serviceFeeAmount)}</span>
+                  </div>
+                  <div className="row between" style={{ marginTop: 10 }}>
+                    <span style={{ fontWeight: 600 }}>Jami</span>
+                    <span className="amount big">{money(preview.totalAmount)} so‘m</span>
+                  </div>
+                  <div className="hint small" style={{ marginTop: 8 }}>
+                    To‘lovchi: {payer?.kind === 'other' ? otherPayerName.trim() : nameOf((payer as { key: string }).key)}
+                  </div>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="bottom">
+        <div>
+          <button className="primary" disabled={!canNext} onClick={goNext}>
+            {step === 3 ? (saving ? 'Yuborilmoqda…' : 'Tasdiqlash va yuborish') : step === 2 ? 'Hisoblash' : 'Davom etish'}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

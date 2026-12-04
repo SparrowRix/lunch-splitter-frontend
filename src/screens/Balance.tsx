@@ -1,0 +1,228 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, MyDebt, OwedToMeBill } from '../api';
+import { CardNumber, Empty, Spinner, StatusBadge, useToast } from '../components/ui';
+import { date, money } from '../format';
+import { confirmAction, haptic } from '../telegram';
+
+type Tab = 'iOwe' | 'owedToMe';
+
+/** Личный баланс: «Qarzlarim» (кому я должен) и «Menga qarzdorlar» (кто должен мне). */
+export function Balance({ reloadKey }: { reloadKey: number }) {
+  const [tab, setTab] = useState<Tab>('iOwe');
+  const [data, setData] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api.debts());
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load, reloadKey]);
+
+  const pendingDebts = data?.myDebts.filter((d) => d.status === 'PENDING') ?? [];
+  const owedPending = data?.owedToMe.reduce((acc, b) => acc + b.pendingAmount, 0) ?? 0;
+
+  return (
+    <>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'iOwe'} className={tab === 'iOwe' ? 'on' : ''} onClick={() => setTab('iOwe')}>
+          Qarzlarim{pendingDebts.length ? ` · ${pendingDebts.length}` : ''}
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'owedToMe'}
+          className={tab === 'owedToMe' ? 'on' : ''}
+          onClick={() => setTab('owedToMe')}
+        >
+          Menga qarzdorlar
+        </button>
+      </div>
+
+      {error && <div className="notice error">{error}</div>}
+      {!data && !error && <Spinner />}
+      {data && tab === 'iOwe' && <MyDebts debts={data.myDebts} onChange={load} />}
+      {data && tab === 'owedToMe' && <OwedToMe bills={data.owedToMe} total={owedPending} onChange={load} />}
+    </>
+  );
+}
+
+function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise<void> }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const pending = debts.filter((d) => d.status === 'PENDING');
+  const paid = debts.filter((d) => d.status === 'PAID');
+  const total = pending.reduce((acc, d) => acc + d.amountDue, 0);
+
+  // Итог по каждому плательщику: удобно, если должен одному человеку за несколько обедов.
+  const byPayer = new Map<string, number>();
+  for (const d of pending) byPayer.set(d.payerName, (byPayer.get(d.payerName) ?? 0) + d.amountDue);
+
+  const markPaid = async (debt: MyDebt) => {
+    const question = `${money(debt.amountDue)} so‘mni o‘tkazdingizmi? To‘lovchi: ${debt.payerName}`;
+    if (!(await confirmAction(question))) return;
+    setBusy(debt.billId);
+    try {
+      const { message } = await api.pay(debt.billId);
+      haptic('success');
+      toast(message);
+      await onChange();
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (debts.length === 0) {
+    return <Empty icon="🎉">Hech kimga qarzingiz yo‘q</Empty>;
+  }
+
+  return (
+    <>
+      {pending.length > 0 && (
+        <div className="summary">
+          <div className="hint small">Jami qarzingiz</div>
+          <div className="amount big">{money(total)} so‘m</div>
+          {byPayer.size > 1 &&
+            [...byPayer].map(([name, amount]) => (
+              <div className="row between small" key={name} style={{ marginTop: 6 }}>
+                <span className="ellipsis">{name}</span>
+                <span className="amount">{money(amount)}</span>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {pending.length > 0 && <h2>To‘lanmagan</h2>}
+      {pending.map((d) => (
+        <div className="card" key={d.billId}>
+          <div className="row between">
+            <div className="grow">
+              <div className="ellipsis" style={{ fontWeight: 600 }}>
+                {d.payerName}
+              </div>
+              <div className="hint small">
+                {date(d.createdAt)} · {d.groupTitle}
+              </div>
+            </div>
+            <div className="amount big">{money(d.amountDue)}</div>
+          </div>
+          {d.dishes.length > 0 && (
+            <div className="hint small" style={{ marginTop: 6 }}>
+              {d.dishes.join(', ')} · taomlar {money(d.itemsAmount)} + xizmat {money(d.serviceFeeAmount)}
+            </div>
+          )}
+          {d.payerCardNumber ? (
+            <CardNumber number={d.payerCardNumber} holder={d.payerCardHolder} bank={d.payerCardBank} />
+          ) : (
+            <div className="hint small" style={{ marginTop: 8 }}>
+              Karta ko‘rsatilmagan
+            </div>
+          )}
+          <button className="primary" style={{ marginTop: 10 }} disabled={busy === d.billId} onClick={() => markPaid(d)}>
+            To‘ladim
+          </button>
+        </div>
+      ))}
+
+      {paid.length > 0 && <h2>To‘langan (30 kun)</h2>}
+      {paid.map((d) => (
+        <div className="card muted" key={d.billId}>
+          <div className="row between">
+            <div className="grow">
+              <div className="ellipsis">{d.payerName}</div>
+              <div className="hint small">
+                {date(d.createdAt)} · {d.groupTitle}
+              </div>
+            </div>
+            <div className="amount">{money(d.amountDue)}</div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: number; onChange: () => Promise<void> }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const toggle = async (bill: OwedToMeBill, debtor: OwedToMeBill['debtors'][number]) => {
+    const next = debtor.status === 'PAID' ? 'PENDING' : 'PAID';
+    const question =
+      next === 'PAID'
+        ? `${debtor.name} sizga ${money(debtor.amountDue)} so‘m qaytardimi?`
+        : `${debtor.name} uchun to‘lov belgisini bekor qilasizmi?`;
+    if (!(await confirmAction(question))) return;
+    setBusy(`${bill.billId}:${debtor.userId}`);
+    try {
+      await api.setPaymentStatus(bill.billId, debtor.userId, next);
+      haptic('success');
+      await onChange();
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (bills.length === 0) {
+    return <Empty icon="🧾">Siz to‘lagan cheklar bu yerda ko‘rinadi</Empty>;
+  }
+
+  return (
+    <>
+      <div className="summary">
+        <div className="hint small">Sizga qaytarilishi kerak</div>
+        <div className="amount big">{money(total)} so‘m</div>
+      </div>
+      {bills.map((bill) => {
+        const paidCount = bill.debtors.filter((d) => d.status === 'PAID').length;
+        return (
+          <div className={`card${bill.pendingAmount === 0 ? ' muted' : ''}`} key={bill.billId}>
+            <div className="row between">
+              <div className="grow">
+                <div style={{ fontWeight: 600 }}>
+                  {date(bill.createdAt)} · {bill.groupTitle}
+                </div>
+                <div className="hint small">
+                  Chek {money(bill.totalAmount)} so‘m · qaytardi {paidCount}/{bill.debtors.length}
+                </div>
+              </div>
+              {bill.pendingAmount > 0 && <div className="amount">{money(bill.pendingAmount)}</div>}
+            </div>
+            <div style={{ marginTop: 6 }}>
+              {bill.debtors.map((d) => (
+                <div className="list-row row" key={d.userId}>
+                  <div className="grow">
+                    <div className="ellipsis">
+                      {d.name} {d.isGuest && <span className="badge guest">mehmon</span>}
+                    </div>
+                    <div className="small">
+                      <span className="amount">{money(d.amountDue)}</span> <StatusBadge status={d.status} />
+                    </div>
+                  </div>
+                  <button
+                    className={`${d.status === 'PAID' ? 'ghost' : 'secondary'} small`}
+                    disabled={busy === `${bill.billId}:${d.userId}`}
+                    onClick={() => toggle(bill, d)}
+                  >
+                    {d.status === 'PAID' ? 'Bekor qilish' : 'Qaytardi'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
