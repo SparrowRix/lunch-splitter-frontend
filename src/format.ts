@@ -16,6 +16,23 @@ export function date(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** Ввод суммы: оставляет цифры и разбивает их на разряды, «45000» → «45 000». */
+export function groupAmountInput(value: string): string {
+  const digits = value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
+  return digits ? money(Number(digits)) : '';
+}
+
+/** Ввод номера карты: только цифры, по 4, не больше 16 — «8600 1234 5678 9012». */
+export function groupCardInput(value: string): string {
+  return card(value.replace(/\D/g, '').slice(0, 16));
+}
+
+/** «5», «0,5» → число больше нуля; пусто или мусор → null. */
+export function parseQuantity(value: string): number | null {
+  const n = Number(value.trim().replace(',', '.'));
+  return value.trim() && Number.isFinite(n) && n > 0 && n <= 1000 ? n : null;
+}
+
 /** «45 000» → 45000; пусто или мусор → null. */
 export function parseAmount(value: string): number | null {
   const digits = value.replace(/[\s ]/g, '');

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, Me } from './api';
 import { Spinner } from './components/ui';
 import { Balance } from './screens/Balance';
+import { Cards } from './screens/Cards';
 import { NewBill } from './screens/NewBill';
 import { initData } from './telegram';
 
@@ -27,7 +28,7 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
-  const [screen, setScreen] = useState<'home' | 'new'>('home');
+  const [screen, setScreen] = useState<'home' | 'new' | 'cards'>('home');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -66,6 +67,13 @@ export function App() {
   }
   if (!me) return <Spinner />;
 
+  const goHome = () => {
+    setScreen('home');
+    window.scrollTo(0, 0);
+  };
+
+  if (screen === 'cards') return <Cards onClose={goHome} />;
+
   if (screen === 'new' && groupId) {
     return (
       <NewBill
@@ -96,8 +104,11 @@ export function App() {
         {me.groups.length === 1 && <span className="hint small ellipsis">{me.groups[0].title}</span>}
       </div>
       <div className="page">
-        <div className="hint small" style={{ margin: '0 4px' }}>
-          Salom, {me.user.fullName}!
+        <div className="row between" style={{ margin: '0 4px 8px' }}>
+          <span className="hint small ellipsis">Salom, {me.user.fullName}!</span>
+          <button className="secondary small" onClick={() => setScreen('cards')}>
+            💳 Mening kartalarim
+          </button>
         </div>
         <Balance reloadKey={reloadKey} />
       </div>

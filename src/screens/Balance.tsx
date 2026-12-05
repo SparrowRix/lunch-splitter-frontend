@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, MyDebt, OwedToMeBill } from '../api';
-import { CardNumber, Empty, Spinner, StatusBadge, useToast } from '../components/ui';
+import { CardNumber, CopyAmount, Empty, Spinner, StatusBadge, useToast } from '../components/ui';
 import { date, money } from '../format';
 import { confirmAction, haptic } from '../telegram';
 
@@ -112,7 +112,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
                 {date(d.createdAt)} · {d.groupTitle}
               </div>
             </div>
-            <div className="amount big">{money(d.amountDue)}</div>
+            <CopyAmount amount={d.amountDue} />
           </div>
           {d.dishes.length > 0 && (
             <div className="hint small" style={{ marginTop: 6 }}>
@@ -127,7 +127,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
             </div>
           )}
           <button className="primary" style={{ marginTop: 10 }} disabled={busy === d.billId} onClick={() => markPaid(d)}>
-            To‘ladim
+            ⛔ To‘ladim
           </button>
         </div>
       ))}
@@ -137,7 +137,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
         <div className="card muted" key={d.billId}>
           <div className="row between">
             <div className="grow">
-              <div className="ellipsis">{d.payerName}</div>
+              <div className="ellipsis">✅ {d.payerName}</div>
               <div className="hint small">
                 {date(d.createdAt)} · {d.groupTitle}
               </div>

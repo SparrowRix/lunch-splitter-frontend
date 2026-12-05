@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
+import { api, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
-import { money, parseAmount } from '../format';
+import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { prepareReceiptImage } from '../image';
 import { haptic } from '../telegram';
 
@@ -14,8 +14,16 @@ interface Item {
   id: number;
   name: string;
   quantity: string;
+  /** Цена за одну штуку (порцию); сумма строки = количество × цена. */
   price: string;
   eaters: string[];
+}
+
+/** Сумма строки чека: количество × цена за штуку, целые сумы; null — что-то не введено. */
+function itemTotal(item: Item): number | null {
+  const quantity = parseQuantity(item.quantity);
+  const price = parseAmount(item.price);
+  return quantity === null || price === null ? null : Math.round(quantity * price);
 }
 
 type Payer = { kind: 'person'; key: string } | { kind: 'other'; name: string };
@@ -53,6 +61,8 @@ export function NewBill({
   const [items, setItems] = useState<Item[]>([newItem()]);
   const [payer, setPayer] = useState<Payer | null>(null);
   const [otherPayerName, setOtherPayerName] = useState('');
+  /** Номер выбранной сохранённой карты плательщика или 'new' — вводится новая. */
+  const [cardChoice, setCardChoice] = useState<string>('new');
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardBank, setCardBank] = useState('');
@@ -93,11 +103,21 @@ export function NewBill({
 
   function choosePayer(next: Payer, members: Member[] = data?.members ?? []) {
     setPayer(next);
-    const saved = next.kind === 'person' ? members.find((m) => m.userId === next.key)?.card : null;
-    setCardNumber(saved?.number ?? '');
+    // По умолчанию — последняя использованная карта плательщика.
+    const saved = next.kind === 'person' ? members.find((m) => m.userId === next.key)?.cards[0] : undefined;
+    chooseCard(saved ?? null);
+  }
+
+  /** Сохранённая карта заполняет поля; null — «Yangi karta», поля пустые. */
+  function chooseCard(saved: Card | null) {
+    setCardChoice(saved?.number ?? 'new');
+    setCardNumber(saved ? groupCardInput(saved.number) : '');
     setCardHolder(saved?.holder ?? '');
     setCardBank(saved?.bank ?? '');
   }
+
+  const payerCards: Card[] =
+    payer?.kind === 'person' ? (data?.members.find((m) => m.userId === payer.key)?.cards ?? []) : [];
 
   const toggleParticipant = (key: string) => {
     haptic('light');
@@ -129,13 +149,19 @@ export function NewBill({
         setScanNotes({ ok: false, lines: recognized.warnings.length ? recognized.warnings : ['Taomlar topilmadi'] });
         return;
       }
-      const scanned: Item[] = recognized.items.map((it) => ({
-        id: nextItemId++,
-        name: it.name,
-        quantity: String(it.quantity),
-        price: String(it.totalPrice),
-        eaters: [],
-      }));
+      const scanned: Item[] = recognized.items.map((it) => {
+        // В форме — цена за штуку. Если сумма строки не делится на количество
+        // нацело (0,7 порции и т. п.), оставляем строку целиком: 1 × сумма.
+        const unit = it.totalPrice / it.quantity;
+        const exact = Number.isInteger(unit);
+        return {
+          id: nextItemId++,
+          name: exact || it.quantity === 1 ? it.name : `${it.name} (${String(it.quantity).replace('.', ',')})`,
+          quantity: exact ? String(it.quantity).replace('.', ',') : '1',
+          price: money(exact ? unit : it.totalPrice),
+          eaters: [],
+        };
+      });
       // Пустую заготовку заменяем, уже введённые позиции оставляем.
       setItems((prev) => [...prev.filter((it) => it.name.trim() || it.price.trim()), ...scanned]);
       if (recognized.serviceFeePercent !== null) setFeePercent(String(recognized.serviceFeePercent));
@@ -166,12 +192,12 @@ export function NewBill({
   // ---- проверки шагов ----
   const itemErrors = items.map((it) => {
     if (!it.name.trim()) return 'Taom nomini yozing';
-    const price = parseAmount(it.price);
-    if (price === null) return 'Narxini yozing';
+    if (parseQuantity(it.quantity) === null) return 'Sonini yozing';
+    if (parseAmount(it.price) === null) return 'Narxini yozing';
     if (it.eaters.length === 0) return 'Kim yeganini belgilang';
     return null;
   });
-  const subtotal = items.reduce((acc, it) => acc + (parseAmount(it.price) ?? 0), 0);
+  const subtotal = items.reduce((acc, it) => acc + (itemTotal(it) ?? 0), 0);
   const fee = Number(feePercent.replace(',', '.'));
   const feeValid = Number.isFinite(fee) && fee >= 0 && fee <= 100;
   const cardDigits = cardNumber.replace(/[\s-]/g, '');
@@ -194,8 +220,8 @@ export function NewBill({
       receiptTotal: receiptTotalValue ?? undefined,
       items: items.map((it) => ({
         name: it.name.trim(),
-        quantity: Number(it.quantity.replace(',', '.')) > 0 ? Number(it.quantity.replace(',', '.')) : 1,
-        totalPrice: parseAmount(it.price) ?? 0,
+        quantity: parseQuantity(it.quantity) ?? 1,
+        totalPrice: itemTotal(it) ?? 0,
         shares: it.eaters.map((participant) => ({ participant })),
       })),
       payer:
@@ -399,11 +425,16 @@ export function NewBill({
                     <input
                       className="price"
                       inputMode="numeric"
-                      placeholder="Jami narxi, so‘m"
+                      placeholder="1 donasi narxi, so‘m"
                       value={item.price}
-                      onChange={(e) => updateItem(item.id, { price: e.target.value.replace(/[^\d\s]/g, '') })}
+                      onChange={(e) => updateItem(item.id, { price: groupAmountInput(e.target.value) })}
                     />
                   </div>
+                  {parseQuantity(item.quantity) !== 1 && itemTotal(item) !== null && (
+                    <div className="hint small" style={{ marginTop: 6, textAlign: 'right' }}>
+                      = {money(itemTotal(item)!)} so‘m
+                    </div>
+                  )}
                   <div className="row between" style={{ margin: '12px 0 8px' }}>
                     <span className="hint small">Kim yedi?</span>
                     <button
@@ -424,9 +455,9 @@ export function NewBill({
                       </button>
                     ))}
                   </div>
-                  {item.eaters.length > 1 && parseAmount(item.price) !== null && (
+                  {item.eaters.length > 1 && itemTotal(item) !== null && (
                     <div className="hint small" style={{ marginTop: 8 }}>
-                      Har biriga ≈ {money((parseAmount(item.price) ?? 0) / item.eaters.length)} so‘m
+                      Har biriga ≈ {money(itemTotal(item)! / item.eaters.length)} so‘m
                     </div>
                   )}
                 </div>
@@ -481,27 +512,57 @@ export function NewBill({
 
             <h2>Karta</h2>
             <div className="card">
-              <label className="field">
-                <span>Karta raqami</span>
-                <input
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="8600 0000 0000 0000"
-                  value={cardNumber}
-                  onChange={(e) => setCardNumber(e.target.value.replace(/[^\d\s]/g, '').slice(0, 19))}
-                />
-              </label>
-              <div className="row">
-                <label className="field grow">
-                  <span>Egasi (ixtiyoriy)</span>
-                  <input value={cardHolder} maxLength={100} onChange={(e) => setCardHolder(e.target.value)} />
-                </label>
-                <label className="field grow">
-                  <span>Bank (ixtiyoriy)</span>
-                  <input value={cardBank} maxLength={60} onChange={(e) => setCardBank(e.target.value)} />
-                </label>
-              </div>
-              <div className="hint small">Karta keyingi safar uchun saqlanadi.</div>
+              {payerCards.length > 0 && (
+                <div style={{ marginBottom: cardChoice === 'new' ? 12 : 0 }}>
+                  {payerCards.map((c) => (
+                    <label className="check" key={c.number}>
+                      <input type="radio" name="card" checked={cardChoice === c.number} onChange={() => chooseCard(c)} />
+                      <span className="grow">
+                        <span className="amount">{groupCardInput(c.number)}</span>
+                        {c.isPrimary && (
+                          <span className="badge primary" style={{ marginLeft: 8 }}>
+                            Asosiy
+                          </span>
+                        )}
+                        {(c.holder || c.bank) && (
+                          <span className="hint small" style={{ display: 'block' }}>
+                            {[c.holder, c.bank].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  ))}
+                  <label className="check">
+                    <input type="radio" name="card" checked={cardChoice === 'new'} onChange={() => chooseCard(null)} />
+                    <span className="grow">+ Yangi karta</span>
+                  </label>
+                </div>
+              )}
+              {cardChoice === 'new' && (
+                <>
+                  <label className="field">
+                    <span>Karta raqami</span>
+                    <input
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="8600 0000 0000 0000"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(groupCardInput(e.target.value))}
+                    />
+                  </label>
+                  <div className="row">
+                    <label className="field grow">
+                      <span>Egasi (ixtiyoriy)</span>
+                      <input value={cardHolder} maxLength={100} onChange={(e) => setCardHolder(e.target.value)} />
+                    </label>
+                    <label className="field grow">
+                      <span>Bank (ixtiyoriy)</span>
+                      <input value={cardBank} maxLength={60} onChange={(e) => setCardBank(e.target.value)} />
+                    </label>
+                  </div>
+                  <div className="hint small">Yangi karta keyingi safar uchun ro‘yxatda saqlanadi.</div>
+                </>
+              )}
             </div>
 
             <h2>Xizmat haqi, %</h2>
@@ -527,7 +588,7 @@ export function NewBill({
                   inputMode="numeric"
                   placeholder={money(subtotal + Math.round((subtotal * (feeValid ? fee : 0)) / 100))}
                   value={receiptTotal}
-                  onChange={(e) => setReceiptTotal(e.target.value.replace(/[^\d\s]/g, ''))}
+                  onChange={(e) => setReceiptTotal(groupAmountInput(e.target.value))}
                 />
               </label>
             </div>

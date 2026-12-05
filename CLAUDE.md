@@ -38,6 +38,8 @@ pnpm build       # tsc + vite build → dist/
 - `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
   ел (+ «📷 Chekni skanerlash») → плательщик, карта, процент, «Итого» →
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
+- `screens/Cards.tsx` — «Mening kartalarim»: свои карты, добавить, сделать основной, удалить
+  (кнопка «💳 Mening kartalarim» на главном экране).
 - `api.ts` — клиент API (`Authorization: tma <initData>`), типы ответов.
 - `telegram.ts` — обёртка SDK: `confirmAction` (нативное окно только внутри клиента
   Telegram, `platform !== 'unknown'`), haptic, копирование.
@@ -48,6 +50,12 @@ pnpm build       # tsc + vite build → dist/
 ## Решения
 
 - Суммы считает только backend; фронтенд показывает его предпросмотр, сам долги не делит.
+- В позиции чека поле цены — **за одну штуку**; на backend уходит `totalPrice` =
+  округлённое «количество × цена» (`itemTotal`). Распознанный чек раскладывается так же
+  (если сумма строки не делится на количество — «1 × сумма»).
+- Числа в полях ввода разбиваются на группы при вводе (`groupAmountInput`,
+  `groupCardInput`), а копируются и отправляются только цифры.
+- Карта плательщика выбирается из его сохранённых (`Member.cards`) или вводится новая.
 - `VITE_API_URL` — адрес backend, если Mini App выложен отдельно (тогда в backend
   нужен `CORS_ORIGINS`); пусто — тот же адрес (backend раздаёт `dist` через
   `WEBAPP_DIST`, или vite proxy в разработке).

@@ -4,6 +4,15 @@ export interface Card {
   number: string;
   holder: string | null;
   bank: string | null;
+  /** Есть у сохранённых карт (с backend); у введённой в форме — нет. */
+  id?: string;
+  isPrimary?: boolean;
+}
+
+/** Своя сохранённая карта («Mening kartalarim»). */
+export interface SavedCard extends Card {
+  id: string;
+  isPrimary: boolean;
 }
 
 export interface Me {
@@ -27,6 +36,8 @@ export interface Member {
   isGuest: boolean;
   isMe: boolean;
   card: Card | null;
+  /** Сохранённые карты, последняя использованная — первой. */
+  cards: Card[];
 }
 
 export interface GroupMembers {
@@ -131,6 +142,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   me: () => request<Me>('GET', '/me'),
+  cards: () => request<{ cards: SavedCard[] }>('GET', '/cards'),
+  addCard: (card: { number: string; holder?: string; bank?: string; makePrimary?: boolean }) =>
+    request<{ cards: SavedCard[] }>('POST', '/cards', card),
+  setPrimaryCard: (cardId: string) => request<{ cards: SavedCard[] }>('PUT', `/cards/${cardId}/primary`),
+  deleteCard: (cardId: string) => request<{ cards: SavedCard[] }>('DELETE', `/cards/${cardId}`),
   members: (groupId: string) => request<GroupMembers>('GET', `/groups/${groupId}/members`),
   preview: (groupId: string, body: CalculationBody) =>
     request<SplitResult>('POST', `/groups/${groupId}/bills/preview`, body),

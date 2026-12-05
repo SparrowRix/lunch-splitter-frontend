@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { card as formatCard } from '../format';
+import { card as formatCard, money as formatMoney } from '../format';
 import { copyText, haptic } from '../telegram';
 
 export function Spinner() {
@@ -48,6 +48,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast() {
   return useContext(ToastContext);
+}
+
+/** Сумма с пробелами между разрядами; нажатие копирует её без пробелов — только цифры. */
+export function CopyAmount({ amount, className = 'amount big' }: { amount: number; className?: string }) {
+  const toast = useToast();
+  return (
+    <button
+      type="button"
+      className={`copy-amount ${className}`}
+      title="Nusxalash"
+      onClick={async () => {
+        const ok = await copyText(String(Math.round(amount)));
+        haptic(ok ? 'success' : 'error');
+        toast(ok ? 'Summa nusxalandi' : 'Nusxalab bo‘lmadi');
+      }}
+    >
+      {formatMoney(amount)} <span className="copy-icon">📋</span>
+    </button>
+  );
 }
 
 /** Номер карты с кнопкой копирования (без пробелов — так банковские приложения вставляют его целиком). */
