@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, MyDebt, OwedToMeBill } from '../api';
-import { CardNumber, CopyAmount, Empty, Spinner, StatusBadge, useToast } from '../components/ui';
+import { CardNumber, CopyAmount, Empty, ScreenHeader, Spinner, StatusBadge, useToast } from '../components/ui';
 import { date, money } from '../format';
 import { confirmAction, haptic } from '../telegram';
 
-type Tab = 'iOwe' | 'owedToMe';
+export type BalanceTab = 'iOwe' | 'owedToMe';
 
-/** Личный баланс: «Qarzlarim» (кому я должен) и «Menga qarzdorlar» (кто должен мне). */
-export function Balance({ reloadKey }: { reloadKey: number }) {
-  const [tab, setTab] = useState<Tab>('iOwe');
+/**
+ * Личный баланс по всем группам: «Qarzlarim» (кому я должен) или
+ * «Menga qarzdorlar» (кто должен мне) — отдельные экраны с плиток главной.
+ */
+export function Balance({
+  tab,
+  onClose,
+  onOpenBill,
+}: {
+  tab: BalanceTab;
+  onClose: () => void;
+  onOpenBill: (billId: string) => void;
+}) {
   const [data, setData] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,36 +33,34 @@ export function Balance({ reloadKey }: { reloadKey: number }) {
 
   useEffect(() => {
     void load();
-  }, [load, reloadKey]);
+  }, [load]);
 
-  const pendingDebts = data?.myDebts.filter((d) => d.status === 'PENDING') ?? [];
   const owedPending = data?.owedToMe.reduce((acc, b) => acc + b.pendingAmount, 0) ?? 0;
 
   return (
     <>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'iOwe'} className={tab === 'iOwe' ? 'on' : ''} onClick={() => setTab('iOwe')}>
-          Qarzlarim{pendingDebts.length ? ` · ${pendingDebts.length}` : ''}
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'owedToMe'}
-          className={tab === 'owedToMe' ? 'on' : ''}
-          onClick={() => setTab('owedToMe')}
-        >
-          Menga qarzdorlar
-        </button>
+      <ScreenHeader title={tab === 'iOwe' ? 'Qarzlarim' : 'Menga qarzdorlar'} onBack={onClose} />
+      <div className="page">
+        {error && <div className="notice error">{error}</div>}
+        {!data && !error && <Spinner />}
+        {data && tab === 'iOwe' && <MyDebts debts={data.myDebts} onChange={load} onOpenBill={onOpenBill} />}
+        {data && tab === 'owedToMe' && (
+          <OwedToMe bills={data.owedToMe} total={owedPending} onChange={load} onOpenBill={onOpenBill} />
+        )}
       </div>
-
-      {error && <div className="notice error">{error}</div>}
-      {!data && !error && <Spinner />}
-      {data && tab === 'iOwe' && <MyDebts debts={data.myDebts} onChange={load} />}
-      {data && tab === 'owedToMe' && <OwedToMe bills={data.owedToMe} total={owedPending} onChange={load} />}
     </>
   );
 }
 
-function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise<void> }) {
+function MyDebts({
+  debts,
+  onChange,
+  onOpenBill,
+}: {
+  debts: MyDebt[];
+  onChange: () => Promise<void>;
+  onOpenBill: (billId: string) => void;
+}) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const pending = debts.filter((d) => d.status === 'PENDING');
@@ -104,12 +112,12 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
       {pending.map((d) => (
         <div className="card" key={d.billId}>
           <div className="row between">
-            <div className="grow">
+            <div className="grow tappable" onClick={() => onOpenBill(d.billId)}>
               <div className="ellipsis" style={{ fontWeight: 600 }}>
                 {d.payerName}
               </div>
               <div className="hint small">
-                {date(d.createdAt)} · {d.groupTitle}
+                {date(d.createdAt)} · {d.groupTitle} ›
               </div>
             </div>
             <CopyAmount amount={d.amountDue} className="amount big debt" />
@@ -134,7 +142,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
 
       {paid.length > 0 && <h2>To‘langan (30 kun)</h2>}
       {paid.map((d) => (
-        <div className="card muted" key={d.billId}>
+        <div className="card muted tappable" key={d.billId} onClick={() => onOpenBill(d.billId)}>
           <div className="row between">
             <div className="grow">
               <div className="ellipsis">✅ {d.payerName}</div>
@@ -150,7 +158,17 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
   );
 }
 
-function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: number; onChange: () => Promise<void> }) {
+function OwedToMe({
+  bills,
+  total,
+  onChange,
+  onOpenBill,
+}: {
+  bills: OwedToMeBill[];
+  total: number;
+  onChange: () => Promise<void>;
+  onOpenBill: (billId: string) => void;
+}) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -189,9 +207,9 @@ function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: nu
         return (
           <div className={`card${bill.pendingAmount === 0 ? ' muted' : ''}`} key={bill.billId}>
             <div className="row between">
-              <div className="grow">
+              <div className="grow tappable" onClick={() => onOpenBill(bill.billId)}>
                 <div style={{ fontWeight: 600 }}>
-                  {date(bill.createdAt)} · {bill.groupTitle}
+                  {date(bill.createdAt)} · {bill.groupTitle} ›
                 </div>
                 <div className="hint small">
                   Chek {money(bill.totalAmount)} so‘m · qaytardi {paidCount}/{bill.debtors.length}

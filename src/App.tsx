@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, Me } from './api';
 import { Spinner } from './components/ui';
 import { Balance } from './screens/Balance';
+import { BillDetails } from './screens/BillDetails';
 import { Cards } from './screens/Cards';
+import { Home, HomeTarget } from './screens/Home';
 import { NewBill } from './screens/NewBill';
+import { Stats } from './screens/Stats';
 import { initData } from './telegram';
 
 const GROUP_KEY = 'lunch-splitter:group';
@@ -24,12 +27,21 @@ function rememberGroup(id: string): void {
   }
 }
 
+type Screen =
+  | { name: 'home' }
+  | { name: 'new' }
+  | { name: 'cards' }
+  | { name: 'debts' }
+  | { name: 'owed' }
+  | { name: 'stats' }
+  | { name: 'bill'; billId: string };
+
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
-  const [screen, setScreen] = useState<'home' | 'new' | 'cards'>('home');
-  const [reloadKey, setReloadKey] = useState(0);
+  // Стек экранов: «Orqaga» из деталей чека возвращает туда, откуда их открыли.
+  const [stack, setStack] = useState<Screen[]>([{ name: 'home' }]);
 
   useEffect(() => {
     if (!initData()) {
@@ -67,54 +79,52 @@ export function App() {
   }
   if (!me) return <Spinner />;
 
-  const goHome = () => {
-    setScreen('home');
+  const screen = stack[stack.length - 1];
+  const push = (next: Screen) => {
+    setStack((s) => [...s, next]);
     window.scrollTo(0, 0);
   };
+  const back = () => {
+    // Карты могли измениться — плитка «Kartalarim» показывает основную.
+    if (screen.name === 'cards') api.me().then(setMe, () => undefined);
+    setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+    window.scrollTo(0, 0);
+  };
+  const openBill = (billId: string) => push({ name: 'bill', billId });
+  const open = (target: HomeTarget) => push({ name: target });
 
-  if (screen === 'cards') return <Cards onClose={goHome} />;
-
-  if (screen === 'new' && groupId) {
-    return (
-      <NewBill
-        groupId={groupId}
-        recognitionEnabled={me.features.receiptRecognition}
-        onClose={() => {
-          setScreen('home');
-          window.scrollTo(0, 0);
-        }}
-        onCreated={() => setReloadKey((k) => k + 1)}
-      />
-    );
+  switch (screen.name) {
+    case 'cards':
+      return <Cards onClose={back} />;
+    case 'debts':
+      return <Balance tab="iOwe" onClose={back} onOpenBill={openBill} />;
+    case 'owed':
+      return <Balance tab="owedToMe" onClose={back} onOpenBill={openBill} />;
+    case 'bill':
+      return <BillDetails billId={screen.billId} onClose={back} />;
+    case 'stats':
+      if (groupId) return <Stats groupId={groupId} onClose={back} />;
+      break;
+    case 'new':
+      if (groupId) {
+        return (
+          <NewBill
+            groupId={groupId}
+            recognitionEnabled={me.features.receiptRecognition}
+            onClose={back}
+            onCreated={() => undefined}
+          />
+        );
+      }
+      break;
   }
 
   return (
     <>
-      <div className="topbar">
-        <h1>Tushlik hisobi</h1>
-        {me.groups.length > 1 && (
-          <select aria-label="Guruh" value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value)}>
-            {me.groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.title}
-              </option>
-            ))}
-          </select>
-        )}
-        {me.groups.length === 1 && <span className="hint small ellipsis">{me.groups[0].title}</span>}
-      </div>
-      <div className="page">
-        <div className="row between" style={{ margin: '0 4px 8px' }}>
-          <span className="hint small ellipsis">Salom, {me.user.fullName}!</span>
-          <button className="secondary small" onClick={() => setScreen('cards')}>
-            💳 Mening kartalarim
-          </button>
-        </div>
-        <Balance reloadKey={reloadKey} />
-      </div>
+      <Home me={me} groupId={groupId} onGroupChange={setGroupId} onOpen={open} onOpenBill={openBill} />
       <div className="bottom">
         <div>
-          <button className="primary" disabled={!groupId} onClick={() => setScreen('new')}>
+          <button className="primary" disabled={!groupId} onClick={() => push({ name: 'new' })}>
             ＋ Yangi chek
           </button>
         </div>

@@ -72,6 +72,64 @@ export interface OwedToMeBill {
   debtors: { userId: string; name: string; isGuest: boolean; amountDue: number; status: PaymentStatus; paidAt: string | null }[];
 }
 
+/** Строка «So‘nggi cheklar». */
+export interface RecentBill {
+  billId: string;
+  createdAt: string;
+  totalAmount: number;
+  payerName: string;
+  isMePayer: boolean;
+  debtorsCount: number;
+  paidCount: number;
+  /** Моя доля (null — я в этом чеке не ел). */
+  myAmount: number | null;
+  myStatus: PaymentStatus | null;
+}
+
+export interface BillDetails {
+  billId: string;
+  groupId: string;
+  groupTitle: string;
+  createdAt: string;
+  payerName: string;
+  isMePayer: boolean;
+  payerCardNumber: string | null;
+  payerCardHolder: string | null;
+  payerCardBank: string | null;
+  subtotal: number;
+  serviceFeePercent: number;
+  serviceFeeAmount: number;
+  totalAmount: number;
+  items: { name: string; quantity: number; totalPrice: number; eaters: string[] }[];
+  participants: {
+    userId: string;
+    name: string;
+    isGuest: boolean;
+    isPayer: boolean;
+    isMe: boolean;
+    dishes: string[];
+    itemsAmount: number;
+    serviceFeeAmount: number;
+    amountDue: number;
+    status: PaymentStatus;
+  }[];
+}
+
+export type StatsPeriod = 'week' | 'month' | 'year';
+
+export interface GroupStats {
+  period: StatsPeriod;
+  from: string;
+  to: string;
+  spent: number;
+  lunches: number;
+  averageLunch: number;
+  timesPaid: number;
+  buckets: { label: string; from: string; amount: number }[];
+  topDishes: { name: string; count: number }[];
+  topPayers: { name: string; isMe: boolean; times: number; amount: number }[];
+}
+
 export interface BillItemBody {
   name: string;
   quantity?: number;
@@ -159,6 +217,10 @@ export const api = {
   recognizeReceipt: (groupId: string, image: { mediaType: 'image/jpeg'; image: string }) =>
     request<RecognizedReceipt>('POST', `/groups/${groupId}/receipts/recognize`, image),
   debts: () => request<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] }>('GET', '/debts'),
+  recentBills: (groupId: string, limit = 20) =>
+    request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
+  bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),
+  stats: (groupId: string, period: StatsPeriod) => request<GroupStats>('GET', `/groups/${groupId}/stats?period=${period}`),
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),
   setPaymentStatus: (billId: string, userId: string, status: PaymentStatus) =>
     request<{ result: string }>('PUT', `/bills/${billId}/payments/${userId}`, { status }),

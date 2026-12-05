@@ -32,9 +32,22 @@ pnpm build       # tsc + vite build → dist/
 ## Устройство `src/`
 
 - `App.tsx` — загрузка `/api/me`, выбор группы (startapp → запомненная → первая),
-  главный экран.
-- `screens/Balance.tsx` — вкладки «Qarzlarim» (кому я должен, копирование карты,
-  To‘ladim) и «Menga qarzdorlar» (плательщик отмечает «Qaytardi» / снимает отметку).
+  стек экранов (`push`/`back`: «‹ Orqaga» возвращает туда, откуда открыли) и одна
+  кнопка «＋ Yangi chek» внизу главной.
+- `screens/Home.tsx` — главная (вариант B1): «Salom, имя», группа, плитки 2×2
+  «Qarzlarim» (сумма красным), «Menga qarz» (зелёным), «Statistika», «Kartalarim»
+  (•••• последние 4 цифры основной карты) и «So‘nggi cheklar» группы
+  (дата · итог, плательщик, вернули N/M, моя доля красным/зелёным).
+- `screens/Balance.tsx` — экраны «Qarzlarim» (кому я должен, копирование карты,
+  To‘ladim) и «Menga qarzdorlar» (плательщик отмечает «Qaytardi» / снимает отметку);
+  долги по всем группам, нажатие на чек открывает детали.
+- `screens/BillDetails.tsx` — «Chek tafsiloti»: плательщик, блюда и кто ел,
+  Xizmat %, Jami, доли участников (mehmon, to‘lovchi, статус); должнику — «⛔ To‘ladim».
+- `screens/Stats.tsx` — «Statistika» группы: Hafta/Oy/Yil, Tushlikka sarf,
+  O‘rtacha tushlik, Tushliklar, Siz to‘lagan N marta, столбцы по дням/неделям/месяцам,
+  «Sevimli taomlar», «Ko‘p to‘laydiganlar».
+- `components/ui.tsx` — Spinner, Empty, StatusBadge, toast, CopyAmount, CardNumber,
+  ScreenHeader (шапка вложенного экрана).
 - `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
   ел (+ «📷 Chekni skanerlash») (там же процент обслуживания и «Итого» из чека) → плательщик и карта →
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
@@ -42,7 +55,7 @@ pnpm build       # tsc + vite build → dist/
   выключены, а закрытие Mini App Telegram переспрашивает (`setClosingConfirmation`).
 - Суммы долга — `.amount.debt` (красные), оплаченные — `.amount.paid` (зелёные).
 - `screens/Cards.tsx` — «Mening kartalarim»: свои карты, добавить, сделать основной, удалить
-  (кнопка «💳 Mening kartalarim» на главном экране).
+  (плитка «Kartalarim» на главной).
 - `api.ts` — клиент API (`Authorization: tma <initData>`), типы ответов.
 - `telegram.ts` — обёртка SDK: `confirmAction` (нативное окно только внутри клиента
   Telegram, `platform !== 'unknown'`), haptic, копирование.

@@ -92,3 +92,18 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
     </div>
   );
 }
+
+/** Шапка вложенного экрана: «‹ Orqaga» и заголовок по центру. */
+export function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div className="topbar">
+      <button className="back" onClick={onBack}>
+        ‹ Orqaga
+      </button>
+      <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
+        {title}
+      </h1>
+      <span style={{ width: 56 }} />
+    </div>
+  );
+}
