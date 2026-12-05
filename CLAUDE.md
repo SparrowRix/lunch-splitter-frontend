@@ -36,7 +36,7 @@ pnpm build       # tsc + vite build → dist/
 - `screens/Balance.tsx` — вкладки «Qarzlarim» (кому я должен, копирование карты,
   To‘ladim) и «Menga qarzdorlar» (плательщик отмечает «Qaytardi» / снимает отметку).
 - `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
-  ел (+ «📷 Chekni skanerlash») → плательщик, карта, процент, «Итого» →
+  ел (+ «📷 Chekni skanerlash») (там же процент обслуживания и «Итого» из чека) → плательщик и карта →
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
 - `screens/Cards.tsx` — «Mening kartalarim»: свои карты, добавить, сделать основной, удалить
   (кнопка «💳 Mening kartalarim» на главном экране).

@@ -207,8 +207,8 @@ export function NewBill({
 
   const canNext = [
     participants.length > 0,
-    items.length > 0 && itemErrors.every((e) => e === null) && subtotal > 0,
-    payerValid && cardValid && feeValid && receiptTotalValue !== null,
+    items.length > 0 && itemErrors.every((e) => e === null) && subtotal > 0 && feeValid && receiptTotalValue !== null,
+    payerValid && cardValid,
     preview !== null && !saving,
   ][step];
 
@@ -473,6 +473,34 @@ export function NewBill({
             {itemErrors.some(Boolean) && items.some((it) => it.name || it.price) && (
               <p className="hint small">{itemErrors.map((e, i) => (e ? `#${i + 1}: ${e}` : null)).filter(Boolean).join(' · ')}</p>
             )}
+
+            <h2>Xizmat haqi, %</h2>
+            <div className="card">
+              <div className="chips">
+                {FEE_PRESETS.map((p) => (
+                  <button key={p} className={`chip${fee === p ? ' on' : ''}`} onClick={() => setFeePercent(String(p))}>
+                    {p}%
+                  </button>
+                ))}
+                <input
+                  style={{ width: 90 }}
+                  inputMode="decimal"
+                  aria-label="Boshqa foiz"
+                  value={feePercent}
+                  onChange={(e) => setFeePercent(e.target.value)}
+                />
+              </div>
+              <label className="field" style={{ marginTop: 12, marginBottom: 0 }}>
+                <span>Chekdagi «Итого к оплате» (ixtiyoriy, tekshirish uchun)</span>
+                <input
+                  className="price"
+                  inputMode="numeric"
+                  placeholder={money(subtotal + Math.round((subtotal * (feeValid ? fee : 0)) / 100))}
+                  value={receiptTotal}
+                  onChange={(e) => setReceiptTotal(groupAmountInput(e.target.value))}
+                />
+              </label>
+            </div>
           </>
         )}
 
@@ -563,34 +591,6 @@ export function NewBill({
                   <div className="hint small">Yangi karta keyingi safar uchun ro‘yxatda saqlanadi.</div>
                 </>
               )}
-            </div>
-
-            <h2>Xizmat haqi, %</h2>
-            <div className="card">
-              <div className="chips">
-                {FEE_PRESETS.map((p) => (
-                  <button key={p} className={`chip${fee === p ? ' on' : ''}`} onClick={() => setFeePercent(String(p))}>
-                    {p}%
-                  </button>
-                ))}
-                <input
-                  style={{ width: 90 }}
-                  inputMode="decimal"
-                  aria-label="Boshqa foiz"
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
-                />
-              </div>
-              <label className="field" style={{ marginTop: 12, marginBottom: 0 }}>
-                <span>Chekdagi «Итого к оплате» (ixtiyoriy, tekshirish uchun)</span>
-                <input
-                  className="price"
-                  inputMode="numeric"
-                  placeholder={money(subtotal + Math.round((subtotal * (feeValid ? fee : 0)) / 100))}
-                  value={receiptTotal}
-                  onChange={(e) => setReceiptTotal(groupAmountInput(e.target.value))}
-                />
-              </label>
             </div>
           </>
         )}
