@@ -106,8 +106,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Адрес backend (lunch-splitter-backend) без завершающего «/». Пусто — тот же
+ * адрес, с которого открыто приложение (backend раздаёт сборку или vite proxy).
+ */
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_BASE}/api${path}`, {
     method,
     headers: {
       Authorization: `tma ${initData()}`,
