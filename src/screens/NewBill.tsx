@@ -3,7 +3,7 @@ import { api, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '..
 import { Spinner, useToast } from '../components/ui';
 import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { prepareReceiptImage } from '../image';
-import { haptic } from '../telegram';
+import { haptic, setClosingConfirmation } from '../telegram';
 
 interface Guest {
   key: string;
@@ -165,7 +165,7 @@ export function NewBill({
       // Пустую заготовку заменяем, уже введённые позиции оставляем.
       setItems((prev) => [...prev.filter((it) => it.name.trim() || it.price.trim()), ...scanned]);
       if (recognized.serviceFeePercent !== null) setFeePercent(String(recognized.serviceFeePercent));
-      if (recognized.receiptTotal !== null) setReceiptTotal(String(recognized.receiptTotal));
+      if (recognized.receiptTotal !== null) setReceiptTotal(groupAmountInput(String(recognized.receiptTotal)));
       haptic('success');
       setScanNotes({
         ok: true,
@@ -178,6 +178,12 @@ export function NewBill({
       setScanning(false);
     }
   };
+
+  // Пока чек читается, случайно закрытый Mini App потерял бы результат.
+  useEffect(() => {
+    setClosingConfirmation(scanning);
+    return () => setClosingConfirmation(false);
+  }, [scanning]);
 
   const updateItem = (id: number, patch: Partial<Item>) =>
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -311,7 +317,7 @@ export function NewBill({
   return (
     <>
       <div className="topbar">
-        <button className="back" onClick={goBack}>
+        <button className="back" onClick={goBack} disabled={scanning}>
           ‹ {step === 0 ? 'Bekor' : 'Orqaga'}
         </button>
         <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
@@ -652,9 +658,23 @@ export function NewBill({
         )}
       </div>
 
+      {scanning && (
+        // Пока чек читается, форма недоступна: позиции из чека заменят пустые строки,
+        // и правки, сделанные в это время, перепутались бы с распознанным.
+        <div className="scan-overlay" role="status" aria-live="polite">
+          <div className="scan-box">
+            <Spinner />
+            <div style={{ fontWeight: 600, marginTop: 12 }}>Chek o‘qilmoqda…</div>
+            <div className="hint small" style={{ marginTop: 4 }}>
+              Bir necha soniya kuting
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="bottom">
         <div>
-          <button className="primary" disabled={!canNext} onClick={goNext}>
+          <button className="primary" disabled={!canNext || scanning} onClick={goNext}>
             {step === 3 ? (saving ? 'Yuborilmoqda…' : 'Tasdiqlash va yuborish') : step === 2 ? 'Hisoblash' : 'Davom etish'}
           </button>
         </div>

@@ -144,6 +144,15 @@ h2 {
   font-size: 24px;
 }
 
+/* Долг — красным, оплаченное — зелёным. */
+.amount.debt {
+  color: var(--danger);
+}
+
+.amount.paid {
+  color: var(--success);
+}
+
 /* Сумма-кнопка: выглядит как текст, нажатие копирует цифры. */
 button.copy-amount {
   background: none;
@@ -424,6 +433,31 @@ label.scan {
   font-weight: 600;
   cursor: pointer;
   background: var(--soft);
+}
+
+/* Пока читается чек — экран закрыт полупрозрачным слоем, нажатия не проходят. */
+.scan-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(2px);
+  touch-action: none;
+}
+
+.scan-box {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px 28px;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.scan-box .spinner {
+  margin: 0 auto;
 }
 
 label.scan.busy {

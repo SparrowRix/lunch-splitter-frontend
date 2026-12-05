@@ -14,6 +14,8 @@ interface TelegramWebApp {
     notificationOccurred(type: 'success' | 'warning' | 'error'): void;
   };
   isVersionAtLeast?(version: string): boolean;
+  enableClosingConfirmation?(): void;
+  disableClosingConfirmation?(): void;
 }
 
 declare global {
@@ -31,6 +33,16 @@ export function initTelegram(): void {
 
 export function initData(): string {
   return tg?.initData ?? '';
+}
+
+/** Пока идёт важная операция, Telegram переспросит перед закрытием Mini App. */
+export function setClosingConfirmation(on: boolean): void {
+  try {
+    if (on) tg?.enableClosingConfirmation?.();
+    else tg?.disableClosingConfirmation?.();
+  } catch {
+    // старый клиент Telegram — просто без подтверждения
+  }
 }
 
 export function haptic(type: 'success' | 'warning' | 'error' | 'light'): void {

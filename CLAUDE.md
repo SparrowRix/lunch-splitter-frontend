@@ -38,6 +38,9 @@ pnpm build       # tsc + vite build → dist/
 - `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
   ел (+ «📷 Chekni skanerlash») (там же процент обслуживания и «Итого» из чека) → плательщик и карта →
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
+  Пока читается чек, экран закрыт слоем «Chek o‘qilmoqda…», «Orqaga»/«Davom etish»
+  выключены, а закрытие Mini App Telegram переспрашивает (`setClosingConfirmation`).
+- Суммы долга — `.amount.debt` (красные), оплаченные — `.amount.paid` (зелёные).
 - `screens/Cards.tsx` — «Mening kartalarim»: свои карты, добавить, сделать основной, удалить
   (кнопка «💳 Mening kartalarim» на главном экране).
 - `api.ts` — клиент API (`Authorization: tma <initData>`), типы ответов.

@@ -89,12 +89,12 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
       {pending.length > 0 && (
         <div className="summary">
           <div className="hint small">Jami qarzingiz</div>
-          <div className="amount big">{money(total)} so‘m</div>
+          <div className="amount big debt">{money(total)} so‘m</div>
           {byPayer.size > 1 &&
             [...byPayer].map(([name, amount]) => (
               <div className="row between small" key={name} style={{ marginTop: 6 }}>
                 <span className="ellipsis">{name}</span>
-                <span className="amount">{money(amount)}</span>
+                <span className="amount debt">{money(amount)}</span>
               </div>
             ))}
         </div>
@@ -112,7 +112,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
                 {date(d.createdAt)} · {d.groupTitle}
               </div>
             </div>
-            <CopyAmount amount={d.amountDue} />
+            <CopyAmount amount={d.amountDue} className="amount big debt" />
           </div>
           {d.dishes.length > 0 && (
             <div className="hint small" style={{ marginTop: 6 }}>
@@ -142,7 +142,7 @@ function MyDebts({ debts, onChange }: { debts: MyDebt[]; onChange: () => Promise
                 {date(d.createdAt)} · {d.groupTitle}
               </div>
             </div>
-            <div className="amount">{money(d.amountDue)}</div>
+            <div className="amount paid">{money(d.amountDue)}</div>
           </div>
         </div>
       ))}
@@ -182,7 +182,7 @@ function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: nu
     <>
       <div className="summary">
         <div className="hint small">Sizga qaytarilishi kerak</div>
-        <div className="amount big">{money(total)} so‘m</div>
+        <div className={`amount big${total > 0 ? ' debt' : ' paid'}`}>{money(total)} so‘m</div>
       </div>
       {bills.map((bill) => {
         const paidCount = bill.debtors.filter((d) => d.status === 'PAID').length;
@@ -197,7 +197,7 @@ function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: nu
                   Chek {money(bill.totalAmount)} so‘m · qaytardi {paidCount}/{bill.debtors.length}
                 </div>
               </div>
-              {bill.pendingAmount > 0 && <div className="amount">{money(bill.pendingAmount)}</div>}
+              {bill.pendingAmount > 0 && <div className="amount debt">{money(bill.pendingAmount)}</div>}
             </div>
             <div style={{ marginTop: 6 }}>
               {bill.debtors.map((d) => (
@@ -207,7 +207,8 @@ function OwedToMe({ bills, total, onChange }: { bills: OwedToMeBill[]; total: nu
                       {d.name} {d.isGuest && <span className="badge guest">mehmon</span>}
                     </div>
                     <div className="small">
-                      <span className="amount">{money(d.amountDue)}</span> <StatusBadge status={d.status} />
+                      <span className={`amount ${d.status === 'PAID' ? 'paid' : 'debt'}`}>{money(d.amountDue)}</span>{' '}
+                      <StatusBadge status={d.status} />
                     </div>
                   </div>
                   <button
