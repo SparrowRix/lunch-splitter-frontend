@@ -1,0 +1,61 @@
+# CLAUDE.md — lunch-splitter-frontend
+
+Telegram Mini App для деления счёта за обед. Backend, бот и API — в репозитории
+[lunch-splitter-backend](https://github.com/SparrowRix/lunch-splitter-backend)
+(локально рядом: `../lunch-splitter-backend`; там же ТЗ в `docs/` и подробный
+`CLAUDE.md` о предметной области).
+
+Пользователь общается по-русски — отвечать по-русски. **Все тексты интерфейса — на
+узбекском (латиница)**: «Yangi chek», «Qarzlarim», «To‘ladim» и т. д. Комментарии в
+коде — по-русски.
+
+## Стек
+
+React 19 · Vite 8 · TypeScript 5.9 (strict) · Telegram WebApp SDK
+(`telegram-web-app.js` подключён в `index.html`) · без UI-библиотек, свой CSS. pnpm.
+
+## Команды
+
+```powershell
+pnpm install
+pnpm dev         # http://localhost:5173, /api проксируется на backend :3000
+pnpm typecheck
+pnpm build       # tsc + vite build → dist/
+```
+
+Тестов во фронтенде нет: проверять сборкой и в браузере. Вне Telegram приложение
+открывается по ссылке с подписанным `initData` — их печатает `pnpm dev:seed <адрес>`
+в backend (для `pnpm dev` адрес `http://localhost:5173`; ссылки действуют сутки).
+Навигация на ту же ссылку с другим `#hash` не перезагружает страницу — после
+пересборки обновлять страницу явно.
+
+## Устройство `src/`
+
+- `App.tsx` — загрузка `/api/me`, выбор группы (startapp → запомненная → первая),
+  главный экран.
+- `screens/Balance.tsx` — вкладки «Qarzlarim» (кому я должен, копирование карты,
+  To‘ladim) и «Menga qarzdorlar» (плательщик отмечает «Qaytardi» / снимает отметку).
+- `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
+  ел (+ «📷 Chekni skanerlash») → плательщик, карта, процент, «Итого» →
+  предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
+- `api.ts` — клиент API (`Authorization: tma <initData>`), типы ответов.
+- `telegram.ts` — обёртка SDK: `confirmAction` (нативное окно только внутри клиента
+  Telegram, `platform !== 'unknown'`), haptic, копирование.
+- `image.ts` — сжатие фото чека до 1568 px JPEG перед отправкой.
+- `styles.css` — цвета из `--tg-theme-*` (светлая/тёмная тема Telegram), запасные
+  значения для браузера.
+
+## Решения
+
+- Суммы считает только backend; фронтенд показывает его предпросмотр, сам долги не делит.
+- `VITE_API_URL` — адрес backend, если Mini App выложен отдельно (тогда в backend
+  нужен `CORS_ORIGINS`); пусто — тот же адрес (backend раздаёт `dist` через
+  `WEBAPP_DIST`, или vite proxy в разработке).
+- `base: './'` в Vite — сборка работает из подпапки (GitHub Pages).
+- `localStorage` — только для удобства (последняя группа), всё в try/catch.
+
+## Соглашения
+
+- Версии зависимостей точные, релизы не моложе 2–3 недель.
+- Ветка — `master`. Коммиты по просьбе пользователя; пушит пользователь сам.
+- После правок — `pnpm build` (включает typecheck).
