@@ -10,14 +10,25 @@ interface Guest {
   fullName: string;
 }
 
+/**
+ * Как делится позиция: поровну, по штукам (А — 1, Б — 3, В — 2 шашлыка из 6)
+ * или долями без штук (плов 2 : 1 : 1). На backend всё это — ratio доли.
+ */
+type SplitMode = 'equal' | 'pieces' | 'shares';
+
 interface Item {
   id: number;
   name: string;
   quantity: string;
   /** Цена за одну штуку (порцию); сумма строки = количество × цена. */
   price: string;
-  eaters: string[];
+  mode: SplitMode;
+  /** Кто ел и сколько: в режиме «поровну» — 1, иначе штуки или доли; 0 — не ел. */
+  parts: Record<string, number>;
 }
+
+/** Больше 100 backend в одной доле не принимает. */
+const MAX_PART = 100;
 
 /** Сумма строки чека: количество × цена за штуку, целые сумы; null — что-то не введено. */
 function itemTotal(item: Item): number | null {
@@ -26,13 +37,33 @@ function itemTotal(item: Item): number | null {
   return quantity === null || price === null ? null : Math.round(quantity * price);
 }
 
+/** Количество штук, если по нему можно делить: целое от 2 до 100; иначе null. */
+function wholePieces(item: Item): number | null {
+  const quantity = parseQuantity(item.quantity);
+  return quantity !== null && Number.isInteger(quantity) && quantity >= 2 && quantity <= MAX_PART ? quantity : null;
+}
+
+/** Кто ел позицию — в порядке списка участников. */
+function eatersOf(item: Item, participants: string[]): string[] {
+  return participants.filter((key) => (item.parts[key] ?? 0) > 0);
+}
+
+function partsSum(item: Item, participants: string[]): number {
+  return eatersOf(item, participants).reduce((acc, key) => acc + item.parts[key], 0);
+}
+
 type Payer = { kind: 'person'; key: string } | { kind: 'other'; name: string };
 
 const FEE_PRESETS = [0, 10, 12, 15, 20];
+const SPLIT_MODES: { id: SplitMode; label: string }[] = [
+  { id: 'equal', label: 'Teng' },
+  { id: 'pieces', label: 'Dona' },
+  { id: 'shares', label: 'Ulush' },
+];
 const STEP_TITLES = ['Kimlar tushlik qildi?', 'Taomlar', 'Kim to‘ladi?', 'Tekshirish'];
 
 let nextItemId = 1;
-const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', eaters: [] });
+const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', mode: 'equal', parts: {} });
 
 /**
  * Новый чек в 4 шага: участники → позиции и кто что ел → плательщик, карта и
@@ -121,9 +152,18 @@ export function NewBill({
 
   const toggleParticipant = (key: string) => {
     haptic('light');
-    setSelected((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    const removing = selected.includes(key);
+    setSelected((prev) => (removing ? prev.filter((k) => k !== key) : [...prev, key]));
     // Убранный участник исчезает и из позиций.
-    setItems((prev) => prev.map((it) => ({ ...it, eaters: it.eaters.filter((k) => k !== key || !selected.includes(key)) })));
+    if (removing) {
+      setItems((prev) =>
+        prev.map((it) => {
+          const parts = { ...it.parts };
+          delete parts[key];
+          return { ...it, parts };
+        }),
+      );
+    }
   };
 
   const addGuest = () => {
@@ -159,7 +199,8 @@ export function NewBill({
           name: exact || it.quantity === 1 ? it.name : `${it.name} (${String(it.quantity).replace('.', ',')})`,
           quantity: exact ? String(it.quantity).replace('.', ',') : '1',
           price: money(exact ? unit : it.totalPrice),
-          eaters: [],
+          mode: 'equal' as const,
+          parts: {},
         };
       });
       // Пустую заготовку заменяем, уже введённые позиции оставляем.
@@ -190,9 +231,29 @@ export function NewBill({
 
   const toggleEater = (item: Item, key: string) => {
     haptic('light');
-    updateItem(item.id, {
-      eaters: item.eaters.includes(key) ? item.eaters.filter((k) => k !== key) : [...item.eaters, key],
-    });
+    updateItem(item.id, { parts: { ...item.parts, [key]: (item.parts[key] ?? 0) > 0 ? 0 : 1 } });
+  };
+
+  /** Штуки или доли одного человека: − / +, от 0 до 100. */
+  const changePart = (item: Item, key: string, delta: number) => {
+    const next = Math.min(MAX_PART, Math.max(0, (item.parts[key] ?? 0) + delta));
+    if (next === (item.parts[key] ?? 0)) return;
+    haptic('light');
+    updateItem(item.id, { parts: { ...item.parts, [key]: next } });
+  };
+
+  /**
+   * Смена режима сохраняет, кто ел. В «по штукам» штуки сразу раскладываются
+   * поровну, если делятся нацело (6 на троих — по 2), иначе по одной — дальше
+   * поправить счётчиками. Назад в «поровну» — каждому по 1.
+   */
+  const changeMode = (item: Item, mode: SplitMode) => {
+    if (mode === item.mode) return;
+    haptic('light');
+    const eaters = eatersOf(item, participants);
+    const pieces = wholePieces(item);
+    const each = mode === 'pieces' && pieces !== null && eaters.length > 0 && pieces % eaters.length === 0 ? pieces / eaters.length : 1;
+    updateItem(item.id, { mode, parts: Object.fromEntries(eaters.map((key) => [key, each])) });
   };
 
   // ---- проверки шагов ----
@@ -200,7 +261,14 @@ export function NewBill({
     if (!it.name.trim()) return 'Taom nomini yozing';
     if (parseQuantity(it.quantity) === null) return 'Sonini yozing';
     if (parseAmount(it.price) === null) return 'Narxini yozing';
-    if (it.eaters.length === 0) return 'Kim yeganini belgilang';
+    const eaters = eatersOf(it, participants);
+    if (eaters.length === 0) return 'Kim yeganini belgilang';
+    if (it.mode === 'pieces') {
+      const pieces = wholePieces(it);
+      if (pieces === null) return 'Dona bo‘yicha bo‘lish uchun sonini butun yozing (2–100)';
+      const sum = partsSum(it, participants);
+      if (sum !== pieces) return `${sum}/${pieces} dona taqsimlandi`;
+    }
     return null;
   });
   const subtotal = items.reduce((acc, it) => acc + (itemTotal(it) ?? 0), 0);
@@ -228,7 +296,10 @@ export function NewBill({
         name: it.name.trim(),
         quantity: parseQuantity(it.quantity) ?? 1,
         totalPrice: itemTotal(it) ?? 0,
-        shares: it.eaters.map((participant) => ({ participant })),
+        shares: eatersOf(it, participants).map((participant) => ({
+          participant,
+          ...(it.mode === 'equal' ? {} : { ratio: it.parts[participant] }),
+        })),
       })),
       payer:
         payer?.kind === 'other'
@@ -271,6 +342,16 @@ export function NewBill({
     }
     setStep(step + 1);
     window.scrollTo(0, 0);
+  };
+
+  /** «Шашлык 3 dona», «Плов 2/4», «Чай» — что человек ел, для предпросмотра. */
+  const shareLabel = (index: number, ratio: number) => {
+    const item = items[index];
+    if (!item) return '';
+    const name = item.name.trim();
+    if (item.mode === 'pieces') return `${name} ${ratio} dona`;
+    if (item.mode === 'shares') return `${name} ${ratio}/${partsSum(item, participants)}`;
+    return name;
   };
 
   const goBack = () => (step === 0 ? onClose() : setStep(step - 1));
@@ -402,9 +483,16 @@ export function NewBill({
               </div>
             )}
             {items.map((item, index) => {
-              const allOn = participants.every((k) => item.eaters.includes(k));
+              const eaters = eatersOf(item, participants);
+              const allOn = participants.every((k) => (item.parts[k] ?? 0) > 0);
+              const total = itemTotal(item);
+              const pieces = wholePieces(item);
+              const sum = partsSum(item, participants);
+              // Сумма человека — по штукам от цены штуки, по долям — пропорционально (≈, точное — на сервере).
+              const shareOf = (n: number) => (item.mode === 'pieces' && pieces !== null ? (total! / pieces) * n : (total! * n) / sum);
+              const bad = itemErrors[index] !== null && (item.name || item.price) !== '';
               return (
-                <div className="card" key={item.id}>
+                <div className={`card${bad && eaters.length > 0 ? ' item-bad' : ''}`} key={item.id}>
                   <div className="row between" style={{ marginBottom: 8 }}>
                     <span className="hint small">#{index + 1}</span>
                     {items.length > 1 && (
@@ -441,30 +529,97 @@ export function NewBill({
                       = {money(itemTotal(item)!)} so‘m
                     </div>
                   )}
-                  <div className="row between" style={{ margin: '12px 0 8px' }}>
-                    <span className="hint small">Kim yedi?</span>
-                    <button
-                      className="ghost small"
-                      onClick={() => updateItem(item.id, { eaters: allOn ? [] : [...participants] })}
-                    >
-                      {allOn ? 'Hech kim' : 'Hammasi'}
-                    </button>
-                  </div>
-                  <div className="chips">
-                    {participants.map((key) => (
+                  <div className="segmented" role="radiogroup" aria-label="Qanday bo‘linadi">
+                    {SPLIT_MODES.map((m) => (
                       <button
-                        key={key}
-                        className={`chip${item.eaters.includes(key) ? ' on' : ''}`}
-                        onClick={() => toggleEater(item, key)}
+                        key={m.id}
+                        role="radio"
+                        aria-checked={item.mode === m.id}
+                        className={item.mode === m.id ? 'on' : ''}
+                        disabled={m.id === 'pieces' && pieces === null && item.mode !== 'pieces'}
+                        onClick={() => changeMode(item, m.id)}
                       >
-                        {nameOf(key)}
+                        {m.label}
                       </button>
                     ))}
                   </div>
-                  {item.eaters.length > 1 && itemTotal(item) !== null && (
-                    <div className="hint small" style={{ marginTop: 8 }}>
-                      Har biriga ≈ {money(itemTotal(item)! / item.eaters.length)} so‘m
-                    </div>
+
+                  {item.mode === 'equal' ? (
+                    <>
+                      <div className="row between" style={{ margin: '10px 0 8px' }}>
+                        <span className="hint small">Kim yedi?</span>
+                        <button
+                          className="ghost small"
+                          onClick={() =>
+                            updateItem(item.id, {
+                              parts: allOn ? {} : Object.fromEntries(participants.map((k) => [k, 1])),
+                            })
+                          }
+                        >
+                          {allOn ? 'Hech kim' : 'Hammasi'}
+                        </button>
+                      </div>
+                      <div className="chips">
+                        {participants.map((key) => (
+                          <button
+                            key={key}
+                            className={`chip${(item.parts[key] ?? 0) > 0 ? ' on' : ''}`}
+                            onClick={() => toggleEater(item, key)}
+                          >
+                            {nameOf(key)}
+                          </button>
+                        ))}
+                      </div>
+                      {eaters.length > 1 && total !== null && (
+                        <div className="hint small" style={{ marginTop: 8 }}>
+                          Har biriga ≈ {money(total / eaters.length)} so‘m
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="hint small" style={{ margin: '10px 0 4px' }}>
+                        {item.mode === 'pieces'
+                          ? pieces !== null && total !== null
+                            ? `Kim necha dona yedi? 1 dona = ${money(total / pieces)} so‘m`
+                            : 'Dona bo‘yicha bo‘lish uchun sonini butun yozing (2–100)'
+                          : 'Kim necha ulush yedi? Masalan, 2 : 1 : 1'}
+                      </div>
+                      {participants.map((key) => {
+                        const n = item.parts[key] ?? 0;
+                        return (
+                          <div className={`part-row${n > 0 ? '' : ' off'}`} key={key}>
+                            <span className="grow ellipsis">{nameOf(key)}</span>
+                            <button className="step-btn" aria-label="Kamaytirish" disabled={n === 0} onClick={() => changePart(item, key, -1)}>
+                              −
+                            </button>
+                            <span className="part-n">{n}</span>
+                            <button
+                              className="step-btn"
+                              aria-label="Ko‘paytirish"
+                              disabled={item.mode === 'pieces' && pieces !== null && sum >= pieces}
+                              onClick={() => changePart(item, key, 1)}
+                            >
+                              +
+                            </button>
+                            <span className="part-sum">{n > 0 && total !== null && sum > 0 ? money(shareOf(n)) : ''}</span>
+                          </div>
+                        );
+                      })}
+                      {item.mode === 'pieces' && pieces !== null && (
+                        <div className="row between" style={{ marginTop: 8 }}>
+                          <span className="hint small">
+                            {sum < pieces && total !== null
+                              ? `${pieces - sum} dona hech kimga berilmagan — ${money((total / pieces) * (pieces - sum))} so‘m`
+                              : 'Taqsimlandi'}
+                          </span>
+                          <span className={`amount small ${sum === pieces ? 'paid' : 'debt'}`}>
+                            {sum} / {pieces}
+                            {sum === pieces ? ' ✓' : ''}
+                          </span>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -621,7 +776,7 @@ export function NewBill({
                           <td>
                             <div>{nameOf(p.participantKey)}</div>
                             <div className="hint small">
-                              {p.shares.map((s) => items[s.itemIndex]?.name.trim()).join(', ')}
+                              {p.shares.map((s) => shareLabel(s.itemIndex, s.ratio)).join(', ')}
                             </div>
                           </td>
                           <td className="num">
