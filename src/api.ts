@@ -30,6 +30,15 @@ export interface RecognizedReceipt {
   serviceFeePercent: number | null;
   receiptTotal: number | null;
   warnings: string[];
+  /** Сохранённое фото: уходит с чеком (`receiptImageId`) и видно в его деталях. */
+  imageId: string | null;
+}
+
+/** Блюдо из прошлых чеков группы — подсказка в форме. price — за штуку. */
+export interface DishSuggestion {
+  name: string;
+  price: number | null;
+  count: number;
 }
 
 export interface Member {
@@ -110,6 +119,7 @@ export interface BillDetails {
   editedAt: string | null;
   /** Править и удалять могут тот, кто создал чек, и плательщик. */
   canEdit: boolean;
+  hasReceiptImage: boolean;
   items: {
     name: string;
     quantity: number;
@@ -163,6 +173,7 @@ export interface CalculationBody {
 export interface CreateBillBody extends CalculationBody {
   /** Один на заполнение формы: повторная отправка после обрыва связи не создаст второй чек. */
   clientRequestId: string;
+  receiptImageId?: string;
   payer: { userId: string } | { fullName: string } | { guestKey: string };
   payerCard?: { number: string; holder?: string; bank?: string };
   guests?: { key: string; fullName: string }[];
@@ -246,6 +257,18 @@ export const api = {
   recentBills: (groupId: string, limit = 20) =>
     request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
   bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),
+  dishes: (groupId: string) => request<{ dishes: DishSuggestion[] }>('GET', `/groups/${groupId}/dishes`),
+  /** Фото чека: запрос с авторизацией, поэтому не <img src>, а blob. */
+  receiptImage: async (billId: string): Promise<Blob> => {
+    const response = await fetch(`${API_BASE}/api/bills/${billId}/receipt-image`, {
+      headers: { Authorization: `tma ${initData()}` },
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new ApiError(data.message || dict().common.serverError(response.status), response.status);
+    }
+    return response.blob();
+  },
   updateBill: (billId: string, body: CreateBillBody) =>
     request<{ billId: string; totalAmount: number; published: boolean; publishPending?: boolean; publishError?: string }>(
       'PUT',

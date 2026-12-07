@@ -23,6 +23,14 @@ export function BillDetails({
   const [bill, setBill] = useState<Details | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Адрес blob живёт, пока его не освободить.
+    return () => {
+      if (receiptUrl) URL.revokeObjectURL(receiptUrl);
+    };
+  }, [receiptUrl]);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +60,22 @@ export function BillDetails({
       await load();
     } catch (e) {
       haptic('error');
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Фото чека загружается по нажатию: оно нужно редко, а весит сотни килобайт.
+  const toggleReceipt = async () => {
+    if (receiptUrl) {
+      setReceiptUrl(null);
+      return;
+    }
+    setBusy(true);
+    try {
+      setReceiptUrl(URL.createObjectURL(await api.receiptImage(billId)));
+    } catch (e) {
       toast((e as Error).message);
     } finally {
       setBusy(false);
@@ -140,6 +164,17 @@ export function BillDetails({
                 </tbody>
               </table>
             </div>
+
+            {bill.hasReceiptImage && (
+              <>
+                <button className="secondary" style={{ marginTop: 10 }} disabled={busy} onClick={toggleReceipt}>
+                  {receiptUrl ? t.bill.hideReceipt : t.bill.showReceipt}
+                </button>
+                {receiptUrl && (
+                  <img src={receiptUrl} alt={t.bill.receiptAlt} style={{ width: '100%', borderRadius: 12, marginTop: 10 }} />
+                )}
+              </>
+            )}
 
             <h2>
               {t.bill.participants}
