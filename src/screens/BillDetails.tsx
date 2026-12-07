@@ -9,7 +9,15 @@ import { confirmAction, haptic } from '../telegram';
  * «Chek tafsiloti»: кто платил, блюда, обслуживание, итог и доли участников
  * (красным — ещё должен, зелёным — вернул). Должнику — «To‘ladim» прямо здесь.
  */
-export function BillDetails({ billId, onClose }: { billId: string; onClose: () => void }) {
+export function BillDetails({
+  billId,
+  onClose,
+  onEdit,
+}: {
+  billId: string;
+  onClose: () => void;
+  onEdit: (billId: string, groupId: string) => void;
+}) {
   const t = useT();
   const toast = useToast();
   const [bill, setBill] = useState<Details | null>(null);
@@ -50,6 +58,21 @@ export function BillDetails({ billId, onClose }: { billId: string; onClose: () =
     }
   };
 
+  const remove = async () => {
+    if (!bill || !(await confirmAction(t.bill.confirmDelete))) return;
+    setBusy(true);
+    try {
+      await api.deleteBill(bill.billId);
+      haptic('success');
+      toast(t.bill.deleted);
+      onClose();
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <ScreenHeader title={t.bill.title} onBack={onClose} />
@@ -61,6 +84,7 @@ export function BillDetails({ billId, onClose }: { billId: string; onClose: () =
             <div className="summary">
               <div className="hint small">
                 {date(bill.createdAt)} · {bill.groupTitle}
+                {bill.editedAt && ` · ✏️ ${t.bill.edited}`}
               </div>
               <div className="row between" style={{ marginTop: 4 }}>
                 <div className="grow">
@@ -143,6 +167,17 @@ export function BillDetails({ billId, onClose }: { billId: string; onClose: () =
                 </div>
               ))}
             </div>
+
+            {bill.canEdit && (
+              <div className="row" style={{ marginTop: 16 }}>
+                <button className="secondary grow" disabled={busy} onClick={() => onEdit(bill.billId, bill.groupId)}>
+                  {t.bill.edit}
+                </button>
+                <button className="secondary grow danger" disabled={busy} onClick={remove}>
+                  {t.bill.delete}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

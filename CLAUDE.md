@@ -44,6 +44,7 @@ pnpm build       # tsc + vite build → dist/
   долги по всем группам, нажатие на чек открывает детали.
 - `screens/BillDetails.tsx` — «Chek tafsiloti»: плательщик, блюда и кто ел,
   Xizmat %, Jami, доли участников (mehmon, to‘lovchi, статус); должнику — «⛔ To‘ladim».
+  Создателю чека и плательщику (`canEdit`) — «✏️ Tahrirlash» и «🗑 O‘chirish».
 - `screens/Stats.tsx` — «Statistika» группы: Hafta/Oy/Yil, Tushlikka sarf,
   O‘rtacha tushlik, Tushliklar, Siz to‘lagan N marta, столбцы по дням/неделям/месяцам,
   «Sevimli taomlar», «Ko‘p to‘laydiganlar».
@@ -54,6 +55,9 @@ pnpm build       # tsc + vite build → dist/
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
   Пока читается чек, экран закрыт слоем «Chek o‘qilmoqda…», «Orqaga»/«Davom etish»
   выключены, а закрытие Mini App Telegram переспрашивает (`setClosingConfirmation`).
+  С `editBillId` тот же мастер правит чек: форма заполняется из `GET /api/bills/:id`
+  (`fillFromBill`, режим деления восстанавливается по весам долей), сохраняет
+  `PUT /api/bills/:id`; группа — та, где создан чек (экран `edit` в `App.tsx`).
 - Позиция делится одним из трёх способов (`SplitMode`): **Teng** — поровну (чипы «Kim yedi?»),
   **Dona** — по штукам (Шашлык × 6: 1 / 3 / 2, счётчики − / +; доступно при целом количестве
   2–100, дальше не пустит, пока штуки не сойдутся «6 / 6 ✓»), **Ulush** — долями без штук

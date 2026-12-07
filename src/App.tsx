@@ -35,7 +35,8 @@ type Screen =
   | { name: 'debts' }
   | { name: 'owed' }
   | { name: 'stats' }
-  | { name: 'bill'; billId: string };
+  | { name: 'bill'; billId: string }
+  | { name: 'edit'; billId: string; groupId: string };
 
 export function App() {
   const t = useT();
@@ -113,7 +114,24 @@ export function App() {
     case 'owed':
       return <Balance tab="owedToMe" onClose={back} onOpenBill={openBill} />;
     case 'bill':
-      return <BillDetails billId={screen.billId} onClose={back} />;
+      return (
+        <BillDetails
+          billId={screen.billId}
+          onClose={back}
+          onEdit={(billId, billGroupId) => push({ name: 'edit', billId, groupId: billGroupId })}
+        />
+      );
+    case 'edit':
+      // Группа — та, где создан чек: его могли открыть из долгов другой группы.
+      return (
+        <NewBill
+          groupId={screen.groupId}
+          editBillId={screen.billId}
+          recognitionEnabled={me.features.receiptRecognition}
+          onClose={back}
+          onCreated={() => undefined}
+        />
+      );
     case 'stats':
       if (groupId) return <Stats groupId={groupId} onClose={back} />;
       break;

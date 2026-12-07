@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
+import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
 import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { useT } from '../i18n';
@@ -68,11 +68,14 @@ const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price:
  */
 export function NewBill({
   groupId,
+  editBillId,
   recognitionEnabled,
   onClose,
   onCreated,
 }: {
   groupId: string;
+  /** Задан — форма правит этот чек, а не создаёт новый. */
+  editBillId?: string;
   recognitionEnabled: boolean;
   onClose: () => void;
   onCreated: () => void;
@@ -111,9 +114,12 @@ export function NewBill({
   } | null>(null);
 
   useEffect(() => {
-    api
-      .members(groupId)
-      .then((d) => {
+    Promise.all([api.members(groupId), editBillId ? api.bill(editBillId) : null])
+      .then(([d, bill]) => {
+        if (bill) {
+          fillFromBill(d, bill);
+          return;
+        }
         setData(d);
         const me = d.members.find((m) => m.isMe);
         if (me) {
@@ -123,7 +129,60 @@ export function NewBill({
       })
       .catch((e) => setLoadError((e as Error).message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId]);
+  }, [groupId, editBillId]);
+
+  /** Правка: форма заполняется сохранённым чеком — те же люди, блюда, доли, плательщик и карта. */
+  function fillFromBill(d: GroupMembers, bill: BillDetails) {
+    // Кто был в чеке, но уже вышел из группы, остаётся в списке — иначе его доля пропала бы.
+    const known = new Set(d.members.map((m) => m.userId));
+    const gone: Member[] = [
+      ...bill.participants.map((p) => ({ userId: p.userId, fullName: p.name, isGuest: p.isGuest, isMe: p.isMe })),
+      { userId: bill.payerId, fullName: bill.payerName, isGuest: false, isMe: bill.isMePayer },
+    ]
+      .filter((p, i, all) => !known.has(p.userId) && all.findIndex((x) => x.userId === p.userId) === i)
+      .map((p) => ({ ...p, username: null, card: null, cards: [] }));
+    const members = [...d.members, ...gone];
+    setData({ ...d, members });
+
+    setSelected([...new Set(bill.items.flatMap((it) => it.shares.map((s) => s.userId)))]);
+    setItems(
+      bill.items.map((it) => {
+        // В форме — цена за штуку; если сумма строки на количество не делится — 1 × сумма.
+        const unit = it.totalPrice / it.quantity;
+        const exact = Number.isInteger(unit);
+        const quantity = exact ? it.quantity : 1;
+        const sum = it.shares.reduce((acc, s) => acc + s.ratio, 0);
+        const mode: SplitMode = it.shares.every((s) => s.ratio === 1)
+          ? 'equal'
+          : Number.isInteger(quantity) && quantity >= 2 && quantity <= MAX_PART && sum === quantity
+            ? 'pieces'
+            : 'shares';
+        return {
+          id: nextItemId++,
+          name: it.name,
+          quantity: String(quantity).replace('.', ','),
+          price: money(exact ? unit : it.totalPrice),
+          mode,
+          parts: Object.fromEntries(it.shares.map((s) => [s.userId, s.ratio])),
+        };
+      }),
+    );
+    setFeePercent(String(bill.serviceFeePercent).replace('.', ','));
+    // Итог вводили с чека, если сбор не равен проценту от блюд.
+    if (bill.serviceFeeAmount !== Math.round((bill.subtotal * bill.serviceFeePercent) / 100)) {
+      setReceiptTotal(groupAmountInput(String(bill.totalAmount)));
+    }
+
+    setPayer({ kind: 'person', key: bill.payerId });
+    const saved = members.find((m) => m.userId === bill.payerId)?.cards.find((c) => c.number === bill.payerCardNumber);
+    if (saved) chooseCard(saved);
+    else {
+      setCardChoice('new');
+      setCardNumber(groupCardInput(bill.payerCardNumber ?? ''));
+      setCardHolder(bill.payerCardHolder ?? '');
+      setCardBank(bill.payerCardBank ?? '');
+    }
+  }
 
   const memberById = useMemo(() => new Map(data?.members.map((m) => [m.userId, m]) ?? []), [data]);
   const nameOf = (key: string) => memberById.get(key)?.fullName ?? guests.find((g) => g.key === key)?.fullName ?? '?';
@@ -325,7 +384,7 @@ export function NewBill({
     if (step === 3) {
       setSaving(true);
       try {
-        const created = await api.createBill(groupId, body());
+        const created = editBillId ? await api.updateBill(editBillId, body()) : await api.createBill(groupId, body());
         haptic('success');
         setResult(created);
         onCreated();
@@ -370,10 +429,14 @@ export function NewBill({
       <div className="page">
         <div className="empty">
           <div className="icon">{result.published ? '✅' : result.publishPending ? '⏳' : '💾'}</div>
-          <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 18 }}>{t.newBill.saved(money(result.totalAmount))}</div>
+          <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 18 }}>
+            {(editBillId ? t.newBill.updated : t.newBill.saved)(money(result.totalAmount))}
+          </div>
           <p>
             {result.published
-              ? t.newBill.published
+              ? editBillId
+                ? t.newBill.updatedPublished
+                : t.newBill.published
               : result.publishPending
                 ? t.newBill.publishPending
                 : t.newBill.publishFailed}
@@ -665,7 +728,10 @@ export function NewBill({
             <div className="card">
               <div className="chips">
                 {people
-                  .filter((p) => participants.includes(p.key) || !p.member?.isGuest)
+                  .filter(
+                    (p) =>
+                      participants.includes(p.key) || !p.member?.isGuest || (payer?.kind === 'person' && payer.key === p.key),
+                  )
                   .map((p) => (
                     <button
                       key={p.key}
@@ -756,6 +822,7 @@ export function NewBill({
             {!preview && !previewError && <Spinner />}
             {preview && (
               <>
+                {editBillId && <div className="notice">{t.newBill.editNotice}</div>}
                 {preview.totalDifference !== 0 && (
                   <div className="notice">
                     {t.newBill.totalDiff(money(Math.abs(preview.totalDifference)), preview.totalDifference > 0)}
@@ -828,9 +895,13 @@ export function NewBill({
         <div>
           <button className="primary" disabled={!canNext || scanning} onClick={goNext}>
             {step === 3
-              ? saving
-                ? t.newBill.sending
-                : t.newBill.confirmSend
+              ? editBillId
+                ? saving
+                  ? t.newBill.saving
+                  : t.newBill.saveChanges
+                : saving
+                  ? t.newBill.sending
+                  : t.newBill.confirmSend
               : step === 2
                 ? t.newBill.calculate
                 : t.newBill.next}

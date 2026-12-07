@@ -103,7 +103,18 @@ export interface BillDetails {
   serviceFeePercent: number;
   serviceFeeAmount: number;
   totalAmount: number;
-  items: { name: string; quantity: number; totalPrice: number; eaters: string[] }[];
+  payerId: string;
+  editedAt: string | null;
+  /** Править и удалять могут тот, кто создал чек, и плательщик. */
+  canEdit: boolean;
+  items: {
+    name: string;
+    quantity: number;
+    totalPrice: number;
+    eaters: string[];
+    /** Кто ел и с каким весом — по ним заполняется форма правки. */
+    shares: { userId: string; ratio: number }[];
+  }[];
   participants: {
     userId: string;
     name: string;
@@ -225,6 +236,13 @@ export const api = {
   recentBills: (groupId: string, limit = 20) =>
     request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
   bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),
+  updateBill: (billId: string, body: CreateBillBody) =>
+    request<{ billId: string; totalAmount: number; published: boolean; publishPending?: boolean; publishError?: string }>(
+      'PUT',
+      `/bills/${billId}`,
+      body,
+    ),
+  deleteBill: (billId: string) => request<{ deleted: boolean }>('DELETE', `/bills/${billId}`),
   stats: (groupId: string, period: StatsPeriod) => request<GroupStats>('GET', `/groups/${groupId}/stats?period=${period}`),
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),
   setPaymentStatus: (billId: string, userId: string, status: PaymentStatus) =>
