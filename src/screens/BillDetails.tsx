@@ -142,6 +142,12 @@ export function BillDetails({
                   <div className="amount big">{money(bill.totalAmount)}</div>
                 </div>
               </div>
+              {bill.createdByName && (
+                <div className="hint small" style={{ marginTop: 6 }}>
+                  {t.bill.createdBy}: {bill.createdByName}
+                  {bill.isMeCreator && ` (${t.common.you})`}
+                </div>
+              )}
             </div>
 
             {me && me.status === 'PENDING' && (

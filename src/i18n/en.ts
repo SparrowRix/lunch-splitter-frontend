@@ -104,6 +104,7 @@ export const en: Dict = {
     service: (percent) => `Service ${percent}%`,
     participants: 'Participants',
     returnedCount: (paid, count) => `paid back ${paid}/${count}`,
+    createdBy: 'Entered by',
     diffTitle: 'Bill changed',
     diffOwe: (amount, payer) => `The amount went up after you paid. Transfer ${amount} UZS more to ${payer}.`,
     diffRefund: (amount, payer) => `The amount went down after you paid. ${payer} needs to return ${amount} UZS to you.`,

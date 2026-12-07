@@ -105,6 +105,7 @@ export const uz = {
     service: (percent: number) => `Xizmat ${percent}%`,
     participants: 'Ishtirokchilar',
     returnedCount: (paid: number, count: number) => `qaytardi ${paid}/${count}`,
+    createdBy: 'Chekni kiritdi',
     diffTitle: 'Chek o‘zgartirildi',
     diffOwe: (amount: string, payer: string) => `Siz to‘laganingizdan keyin summa oshdi. ${payer}ga yana ${amount} so‘m o‘tkazing.`,
     diffRefund: (amount: string, payer: string) => `Siz to‘laganingizdan keyin summa kamaydi. ${payer} sizga ${amount} so‘m qaytarishi kerak.`,

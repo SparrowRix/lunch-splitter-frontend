@@ -113,6 +113,9 @@ export interface BillDetails {
   totalAmount: number;
   payerId: string;
   editedAt: string | null;
+  /** Кто внёс чек; null — у старых чеков автор не записан. */
+  createdByName: string | null;
+  isMeCreator: boolean;
   /** Править могут тот, кто создал чек, и плательщик — пока чек не закрыт. */
   canEdit: boolean;
   /** Удалить — они же и только пока никто не оплатил. */

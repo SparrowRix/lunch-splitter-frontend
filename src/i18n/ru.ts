@@ -110,6 +110,7 @@ export const ru: Dict = {
     service: (percent) => `Обслуживание ${percent}%`,
     participants: 'Участники',
     returnedCount: (paid, count) => `вернули ${paid}/${count}`,
+    createdBy: 'Чек внёс',
     diffTitle: 'Чек изменён',
     diffOwe: (amount, payer) => `После вашей оплаты сумма выросла. Доплатите ${amount} сум. Получатель: ${payer}.`,
     diffRefund: (amount, payer) => `После вашей оплаты сумма уменьшилась. ${payer} должен вернуть вам ${amount} сум.`,
