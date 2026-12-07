@@ -52,8 +52,10 @@ export type PaymentStatus = 'PENDING' | 'PAID';
 
 export interface MyDebt {
   billId: string;
+  groupId: string;
   groupTitle: string;
   createdAt: string;
+  payerId: string;
   payerName: string;
   payerCardNumber: string | null;
   payerCardHolder: string | null;
@@ -68,6 +70,7 @@ export interface MyDebt {
 
 export interface OwedToMeBill {
   billId: string;
+  groupId: string;
   groupTitle: string;
   createdAt: string;
   totalAmount: number;
@@ -233,6 +236,13 @@ export const api = {
   recognizeReceipt: (groupId: string, image: { mediaType: 'image/jpeg'; image: string }) =>
     request<RecognizedReceipt>('POST', `/groups/${groupId}/receipts/recognize`, image),
   debts: () => request<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] }>('GET', '/debts'),
+  /** Все мои долги одному человеку разом; его долги мне зачитываются. */
+  settle: (userId: string, expectedAmount: number, groupId?: string) =>
+    request<{ transferred: number; offset: number; bills: number }>('POST', '/debts/settle', {
+      userId,
+      expectedAmount,
+      groupId,
+    }),
   recentBills: (groupId: string, limit = 20) =>
     request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
   bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),

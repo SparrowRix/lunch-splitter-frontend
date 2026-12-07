@@ -71,6 +71,21 @@ export const en: Dict = {
     billLine: (total, paid, count) => `Bill ${total} UZS · paid back ${paid}/${count}`,
     undo: 'Undo',
     returned: 'Paid back',
+    allGroups: 'All',
+    byPerson: 'By person',
+    personBills: (count, amount) => `${count} ${count === 1 ? 'bill' : 'bills'} · ${amount}`,
+    owesYou: 'They owe you',
+    toTransfer: 'To transfer',
+    payAll: 'I paid it all',
+    closeMutual: 'Close mutual debts',
+    mutualEqual: 'The debts are equal — nothing to transfer.',
+    otherOwesMore: (name, amount) => `After netting, ${name} owes you ${amount} UZS. They settle up.`,
+    confirmSettle: (amount, name, count) =>
+      `Did you transfer ${amount} UZS to ${name}? ${count} ${count === 1 ? 'bill' : 'bills'} will be closed.`,
+    confirmCloseMutual: (name, count) =>
+      `Close mutual debts with ${name}? ${count} ${count === 1 ? 'bill' : 'bills'} will be closed, no money is transferred.`,
+    settled: '✅ Settled',
+    mutualLine: (name, iOwe, net) => `${name}: you owe them ${iOwe} → net ${net}`,
   },
   bill: {
     title: 'Bill details',

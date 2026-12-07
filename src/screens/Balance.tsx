@@ -23,6 +23,7 @@ export function Balance({
   const t = useT();
   const [data, setData] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -37,7 +38,14 @@ export function Balance({
     void load();
   }, [load]);
 
-  const owedPending = data?.owedToMe.reduce((acc, b) => acc + b.pendingAmount, 0) ?? 0;
+  // Долги — по всем группам; если групп несколько, можно смотреть одну.
+  const groups = new Map<string, string>();
+  for (const d of data?.myDebts ?? []) groups.set(d.groupId, d.groupTitle);
+  for (const b of data?.owedToMe ?? []) groups.set(b.groupId, b.groupTitle);
+  const groupId = group !== null && groups.has(group) ? group : null;
+  const myDebts = data?.myDebts.filter((d) => groupId === null || d.groupId === groupId) ?? [];
+  const owedToMe = data?.owedToMe.filter((b) => groupId === null || b.groupId === groupId) ?? [];
+  const owedPending = owedToMe.reduce((acc, b) => acc + b.pendingAmount, 0);
 
   return (
     <>
@@ -45,21 +53,57 @@ export function Balance({
       <div className="page">
         {error && <div className="notice error">{error}</div>}
         {!data && !error && <Spinner />}
-        {data && tab === 'iOwe' && <MyDebts debts={data.myDebts} onChange={load} onOpenBill={onOpenBill} />}
+        {data && groups.size > 1 && (
+          <div className="chips" style={{ marginBottom: 12 }}>
+            <button className={`chip${groupId === null ? ' on' : ''}`} onClick={() => setGroup(null)}>
+              {t.balance.allGroups}
+            </button>
+            {[...groups].map(([id, title]) => (
+              <button key={id} className={`chip${groupId === id ? ' on' : ''}`} onClick={() => setGroup(id)}>
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+        {data && tab === 'iOwe' && (
+          <MyDebts debts={myDebts} owedToMe={owedToMe} groupId={groupId} onChange={load} onOpenBill={onOpenBill} />
+        )}
         {data && tab === 'owedToMe' && (
-          <OwedToMe bills={data.owedToMe} total={owedPending} onChange={load} onOpenBill={onOpenBill} />
+          <OwedToMe bills={owedToMe} myDebts={myDebts} total={owedPending} onChange={load} onOpenBill={onOpenBill} />
         )}
       </div>
     </>
   );
 }
 
+/** Сколько человек (userId) ещё должен мне по чекам, где платил я. */
+function owesMe(bills: OwedToMeBill[], userId: string): number {
+  return bills
+    .flatMap((b) => b.debtors)
+    .filter((d) => d.userId === userId && d.status === 'PENDING')
+    .reduce((acc, d) => acc + d.amountDue, 0);
+}
+
+/** Мои неоплаченные долги одному человеку и его встречный долг мне. */
+interface Person {
+  id: string;
+  name: string;
+  debts: MyDebt[];
+  iOwe: number;
+  owesMe: number;
+}
+
 function MyDebts({
   debts,
+  owedToMe,
+  groupId,
   onChange,
   onOpenBill,
 }: {
   debts: MyDebt[];
+  owedToMe: OwedToMeBill[];
+  /** Выбранная группа (null — все): расчёт с человеком закрывается в её пределах. */
+  groupId: string | null;
   onChange: () => Promise<void>;
   onOpenBill: (billId: string) => void;
 }) {
@@ -70,9 +114,41 @@ function MyDebts({
   const paid = debts.filter((d) => d.status === 'PAID');
   const total = pending.reduce((acc, d) => acc + d.amountDue, 0);
 
-  // Итог по каждому плательщику: удобно, если должен одному человеку за несколько обедов.
-  const byPayer = new Map<string, number>();
-  for (const d of pending) byPayer.set(d.payerName, (byPayer.get(d.payerName) ?? 0) + d.amountDue);
+  // По людям: несколько чеков одному человеку закрываются разом, а его долг мне
+  // зачитывается (взаимозачёт) — перевести остаётся разницу.
+  const byPayer = new Map<string, Person>();
+  for (const d of pending) {
+    const person = byPayer.get(d.payerId) ?? { id: d.payerId, name: d.payerName, debts: [], iOwe: 0, owesMe: owesMe(owedToMe, d.payerId) };
+    person.debts.push(d);
+    person.iOwe += d.amountDue;
+    byPayer.set(d.payerId, person);
+  }
+  const people = [...byPayer.values()].filter((p) => p.debts.length > 1 || p.owesMe > 0);
+
+  const settle = async (person: Person) => {
+    const net = person.iOwe - person.owesMe;
+    // Закроются и мои чеки, и его чеки, зачтённые встречным долгом.
+    const theirBills = owedToMe.filter((b) => b.debtors.some((d) => d.userId === person.id && d.status === 'PENDING'));
+    const count = person.debts.length + theirBills.length;
+    const question =
+      net > 0
+        ? t.balance.confirmSettle(money(net), person.name, count)
+        : t.balance.confirmCloseMutual(person.name, count);
+    if (!(await confirmAction(question))) return;
+    setBusy(person.id);
+    try {
+      await api.settle(person.id, net, groupId ?? undefined);
+      haptic('success');
+      toast(t.balance.settled);
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      // И после ошибки: «долги изменились» — показываем свежие суммы.
+      await onChange();
+      setBusy(null);
+    }
+  };
 
   const markPaid = async (debt: MyDebt) => {
     if (!(await confirmAction(t.common.confirmTransfer(money(debt.amountDue), debt.payerName)))) return;
@@ -102,15 +178,60 @@ function MyDebts({
           <div className="amount big debt">
             {money(total)} {t.common.currency}
           </div>
-          {byPayer.size > 1 &&
-            [...byPayer].map(([name, amount]) => (
-              <div className="row between small" key={name} style={{ marginTop: 6 }}>
-                <span className="ellipsis">{name}</span>
-                <span className="amount debt">{money(amount)}</span>
-              </div>
-            ))}
         </div>
       )}
+
+      {people.length > 0 && <h2>{t.balance.byPerson}</h2>}
+      {people.map((person) => {
+        const net = person.iOwe - person.owesMe;
+        const withCard = person.debts.find((d) => d.payerCardNumber);
+        return (
+          <div className="card" key={person.id}>
+            <div className="row between">
+              <div className="grow">
+                <div className="ellipsis" style={{ fontWeight: 600 }}>
+                  {person.name}
+                </div>
+                <div className="hint small">{t.balance.personBills(person.debts.length, money(person.iOwe))}</div>
+              </div>
+              {net > 0 && person.owesMe === 0 && <CopyAmount amount={net} className="amount big debt" />}
+            </div>
+            {person.owesMe > 0 && (
+              <>
+                <div className="row between small" style={{ marginTop: 8 }}>
+                  <span className="hint">{t.balance.owesYou}</span>
+                  <span className="amount paid">− {money(person.owesMe)}</span>
+                </div>
+                {net > 0 && (
+                  <div className="row between" style={{ marginTop: 6 }}>
+                    <span>{t.balance.toTransfer}</span>
+                    <CopyAmount amount={net} className="amount big debt" />
+                  </div>
+                )}
+              </>
+            )}
+            {net > 0 && withCard?.payerCardNumber && (
+              <CardNumber number={withCard.payerCardNumber} holder={withCard.payerCardHolder} bank={withCard.payerCardBank} />
+            )}
+            {net < 0 ? (
+              <div className="hint small" style={{ marginTop: 8 }}>
+                {t.balance.otherOwesMore(person.name, money(-net))}
+              </div>
+            ) : (
+              <>
+                {net === 0 && (
+                  <div className="hint small" style={{ marginTop: 8 }}>
+                    {t.balance.mutualEqual}
+                  </div>
+                )}
+                <button className="primary" style={{ marginTop: 10 }} disabled={busy !== null} onClick={() => settle(person)}>
+                  {net > 0 ? `⛔ ${t.balance.payAll}` : t.balance.closeMutual}
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })}
 
       {pending.length > 0 && <h2>{t.balance.unpaid}</h2>}
       {pending.map((d) => (
@@ -164,11 +285,14 @@ function MyDebts({
 
 function OwedToMe({
   bills,
+  myDebts,
   total,
   onChange,
   onOpenBill,
 }: {
   bills: OwedToMeBill[];
+  /** Мои долги — чтобы показать взаимозачёт с теми, кому должен я сам. */
+  myDebts: MyDebt[];
   total: number;
   onChange: () => Promise<void>;
   onOpenBill: (billId: string) => void;
@@ -197,6 +321,17 @@ function OwedToMe({
     }
   };
 
+  // Взаимозачёт: кто должен мне и кому при этом должен я сам.
+  const mutual: { id: string; name: string; owes: number; iOwe: number }[] = [];
+  for (const d of myDebts.filter((x) => x.status === 'PENDING')) {
+    const found = mutual.find((m) => m.id === d.payerId);
+    if (found) found.iOwe += d.amountDue;
+    else {
+      const owes = owesMe(bills, d.payerId);
+      if (owes > 0) mutual.push({ id: d.payerId, name: d.payerName, owes, iOwe: d.amountDue });
+    }
+  }
+
   if (bills.length === 0) {
     return <Empty icon="🧾">{t.balance.noPaidBills}</Empty>;
   }
@@ -208,6 +343,11 @@ function OwedToMe({
         <div className={`amount big${total > 0 ? ' debt' : ' paid'}`}>
           {money(total)} {t.common.currency}
         </div>
+        {mutual.map((m) => (
+          <div className="hint small" key={m.id} style={{ marginTop: 6 }}>
+            {t.balance.mutualLine(m.name, money(m.iOwe), money(m.owes - m.iOwe))}
+          </div>
+        ))}
       </div>
       {bills.map((bill) => {
         const paidCount = bill.debtors.filter((d) => d.status === 'PAID').length;

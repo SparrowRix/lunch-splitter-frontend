@@ -71,6 +71,22 @@ export const uz = {
     billLine: (total: string, paid: number, count: number) => `Chek ${total} so‘m · qaytardi ${paid}/${count}`,
     undo: 'Bekor qilish',
     returned: 'Qaytardi',
+    allGroups: 'Hammasi',
+    byPerson: 'Odamlar bo‘yicha',
+    personBills: (count: number, amount: string) => `${count} ta chek · ${amount}`,
+    owesYou: 'U sizga qarz',
+    toTransfer: 'O‘tkazish kerak',
+    payAll: 'Hammasini to‘ladim',
+    closeMutual: 'O‘zaro hisobni yopish',
+    mutualEqual: 'Qarzlar teng — pul o‘tkazish shart emas.',
+    otherOwesMore: (name: string, amount: string) =>
+      `O‘zaro hisobda ${name} sizga ${amount} so‘m qarz. Hisobni u yopadi.`,
+    confirmSettle: (amount: string, name: string, count: number) =>
+      `${name}ga ${amount} so‘m o‘tkazdingizmi? ${count} ta chek yopiladi.`,
+    confirmCloseMutual: (name: string, count: number) =>
+      `${name} bilan o‘zaro hisob yopilsinmi? ${count} ta chek yopiladi, pul o‘tkazilmaydi.`,
+    settled: '✅ Hisob yopildi',
+    mutualLine: (name: string, iOwe: string, net: string) => `${name}: siz unga ${iOwe} qarzsiz → sof ${net}`,
   },
   bill: {
     title: 'Chek tafsiloti',
