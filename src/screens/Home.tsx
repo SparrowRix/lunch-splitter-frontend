@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
 import { Empty, Spinner } from '../components/ui';
 import { date, money } from '../format';
+import { Lang, LANG_LABELS, LANGS, useLang, useT } from '../i18n';
 
 export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards';
 
@@ -14,15 +15,19 @@ export function Home({
   me,
   groupId,
   onGroupChange,
+  onLanguageChange,
   onOpen,
   onOpenBill,
 }: {
   me: Me;
   groupId: string | null;
   onGroupChange: (groupId: string) => void;
+  onLanguageChange: (lang: Lang) => void;
   onOpen: (target: HomeTarget) => void;
   onOpenBill: (billId: string) => void;
 }) {
+  const t = useT();
+  const { lang } = useLang();
   const [debts, setDebts] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [bills, setBills] = useState<RecentBill[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,11 +65,24 @@ export function Home({
     <>
       <div className="topbar home-top">
         <div className="grow">
-          <div className="hint small">Salom,</div>
+          <div className="hint small">{t.home.hello}</div>
           <h1 className="ellipsis">{me.user.fullName}</h1>
         </div>
+        <select
+          className="lang-select"
+          aria-label={t.common.language}
+          title={LANG_LABELS[lang]}
+          value={lang}
+          onChange={(e) => onLanguageChange(e.target.value as Lang)}
+        >
+          {LANGS.map((code) => (
+            <option key={code} value={code}>
+              {code.toUpperCase()}
+            </option>
+          ))}
+        </select>
         {me.groups.length > 1 && (
-          <select aria-label="Guruh" value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
+          <select aria-label={t.home.group} value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
             {me.groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.title}
@@ -81,46 +99,46 @@ export function Home({
         <div className="tiles">
           <button className="tile" onClick={() => onOpen('debts')}>
             <span className="tile-icon">💸</span>
-            <span className="tile-title">Qarzlarim</span>
+            <span className="tile-title">{t.home.myDebts}</span>
             {debts ? (
               <span className={`amount ${iOwe > 0 ? 'debt' : 'paid'}`}>{money(iOwe)}</span>
             ) : (
               <span className="hint">…</span>
             )}
-            <span className="hint small">{pending.length ? `${pending.length} ta chek` : 'Qarz yo‘q'}</span>
+            <span className="hint small">{pending.length ? t.home.billsCount(pending.length) : t.home.noDebt}</span>
           </button>
           <button className="tile" onClick={() => onOpen('owed')}>
             <span className="tile-icon">🤝</span>
-            <span className="tile-title">Menga qarz</span>
+            <span className="tile-title">{t.home.owedToMe}</span>
             {debts ? <span className="amount paid">{money(owedToMe)}</span> : <span className="hint">…</span>}
-            <span className="hint small">{owedPeople ? `${owedPeople} kishi` : 'Hamma qaytardi'}</span>
+            <span className="hint small">{owedPeople ? t.home.peopleCount(owedPeople) : t.home.allReturned}</span>
           </button>
           <button className="tile" onClick={() => onOpen('stats')} disabled={!groupId}>
             <span className="tile-icon">📊</span>
-            <span className="tile-title">Statistika</span>
-            <span className="hint small">Hafta · Oy · Yil</span>
+            <span className="tile-title">{t.home.stats}</span>
+            <span className="hint small">{t.home.statsHint}</span>
           </button>
           <button className="tile" onClick={() => onOpen('cards')}>
             <span className="tile-icon">💳</span>
-            <span className="tile-title">Kartalarim</span>
-            <span className="hint small">{card ? `•••• ${card.number.slice(-4)}` : 'Karta qo‘shing'}</span>
+            <span className="tile-title">{t.home.cards}</span>
+            <span className="hint small">{card ? `•••• ${card.number.slice(-4)}` : t.home.addCard}</span>
           </button>
         </div>
 
-        <h2>So‘nggi cheklar</h2>
-        {!groupId && <Empty icon="👥">Cheklarni ko‘rish uchun ilovani guruhdan oching</Empty>}
+        <h2>{t.home.recentBills}</h2>
+        {!groupId && <Empty icon="👥">{t.home.openFromGroupToSee}</Empty>}
         {groupId && !bills && !error && <Spinner />}
-        {bills && bills.length === 0 && <Empty icon="🧾">Bu guruhda hali chek yo‘q</Empty>}
+        {bills && bills.length === 0 && <Empty icon="🧾">{t.home.noBills}</Empty>}
         {bills && bills.length > 0 && (
           <div className="card list">
             {bills.map((b) => (
               <button className="list-row bill-row" key={b.billId} onClick={() => onOpenBill(b.billId)}>
                 <div className="grow">
                   <div className="ellipsis" style={{ fontWeight: 600 }}>
-                    {date(b.createdAt)} · {money(b.totalAmount)} so‘m
+                    {date(b.createdAt)} · {money(b.totalAmount)} {t.common.currency}
                   </div>
                   <div className="hint small ellipsis">
-                    {b.isMePayer ? 'Siz to‘lagansiz' : b.payerName}
+                    {b.isMePayer ? t.home.youPaid : b.payerName}
                     {b.debtorsCount > 0 && (
                       <>
                         {' · '}

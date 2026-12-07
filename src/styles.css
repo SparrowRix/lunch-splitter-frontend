@@ -534,6 +534,16 @@ table.split td.num {
   font-size: 22px;
 }
 
+/* Переключатель языка: короткий — «UZ», «RU», «EN». */
+.topbar select.lang-select {
+  flex: none;
+  width: auto;
+  max-width: none;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .group-pill {
   max-width: 45%;
   background: var(--card);

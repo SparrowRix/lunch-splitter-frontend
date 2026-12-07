@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, MyDebt, OwedToMeBill } from '../api';
 import { CardNumber, CopyAmount, Empty, ScreenHeader, Spinner, StatusBadge, useToast } from '../components/ui';
 import { date, money } from '../format';
+import { useT } from '../i18n';
 import { confirmAction, haptic } from '../telegram';
 
 export type BalanceTab = 'iOwe' | 'owedToMe';
@@ -19,6 +20,7 @@ export function Balance({
   onClose: () => void;
   onOpenBill: (billId: string) => void;
 }) {
+  const t = useT();
   const [data, setData] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +41,7 @@ export function Balance({
 
   return (
     <>
-      <ScreenHeader title={tab === 'iOwe' ? 'Qarzlarim' : 'Menga qarzdorlar'} onBack={onClose} />
+      <ScreenHeader title={tab === 'iOwe' ? t.balance.titleIOwe : t.balance.titleOwedToMe} onBack={onClose} />
       <div className="page">
         {error && <div className="notice error">{error}</div>}
         {!data && !error && <Spinner />}
@@ -61,6 +63,7 @@ function MyDebts({
   onChange: () => Promise<void>;
   onOpenBill: (billId: string) => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const pending = debts.filter((d) => d.status === 'PENDING');
@@ -72,8 +75,7 @@ function MyDebts({
   for (const d of pending) byPayer.set(d.payerName, (byPayer.get(d.payerName) ?? 0) + d.amountDue);
 
   const markPaid = async (debt: MyDebt) => {
-    const question = `${money(debt.amountDue)} so‘mni o‘tkazdingizmi? To‘lovchi: ${debt.payerName}`;
-    if (!(await confirmAction(question))) return;
+    if (!(await confirmAction(t.common.confirmTransfer(money(debt.amountDue), debt.payerName)))) return;
     setBusy(debt.billId);
     try {
       const { message } = await api.pay(debt.billId);
@@ -89,15 +91,17 @@ function MyDebts({
   };
 
   if (debts.length === 0) {
-    return <Empty icon="🎉">Hech kimga qarzingiz yo‘q</Empty>;
+    return <Empty icon="🎉">{t.balance.noDebts}</Empty>;
   }
 
   return (
     <>
       {pending.length > 0 && (
         <div className="summary">
-          <div className="hint small">Jami qarzingiz</div>
-          <div className="amount big debt">{money(total)} so‘m</div>
+          <div className="hint small">{t.balance.totalDebt}</div>
+          <div className="amount big debt">
+            {money(total)} {t.common.currency}
+          </div>
           {byPayer.size > 1 &&
             [...byPayer].map(([name, amount]) => (
               <div className="row between small" key={name} style={{ marginTop: 6 }}>
@@ -108,7 +112,7 @@ function MyDebts({
         </div>
       )}
 
-      {pending.length > 0 && <h2>To‘lanmagan</h2>}
+      {pending.length > 0 && <h2>{t.balance.unpaid}</h2>}
       {pending.map((d) => (
         <div className="card" key={d.billId}>
           <div className="row between">
@@ -124,23 +128,23 @@ function MyDebts({
           </div>
           {d.dishes.length > 0 && (
             <div className="hint small" style={{ marginTop: 6 }}>
-              {d.dishes.join(', ')} · taomlar {money(d.itemsAmount)} + xizmat {money(d.serviceFeeAmount)}
+              {d.dishes.join(', ')} · {t.balance.breakdown(money(d.itemsAmount), money(d.serviceFeeAmount))}
             </div>
           )}
           {d.payerCardNumber ? (
             <CardNumber number={d.payerCardNumber} holder={d.payerCardHolder} bank={d.payerCardBank} />
           ) : (
             <div className="hint small" style={{ marginTop: 8 }}>
-              Karta ko‘rsatilmagan
+              {t.balance.noCard}
             </div>
           )}
           <button className="primary" style={{ marginTop: 10 }} disabled={busy === d.billId} onClick={() => markPaid(d)}>
-            ⛔ To‘ladim
+            ⛔ {t.common.iPaid}
           </button>
         </div>
       ))}
 
-      {paid.length > 0 && <h2>To‘langan (30 kun)</h2>}
+      {paid.length > 0 && <h2>{t.balance.paidRecently}</h2>}
       {paid.map((d) => (
         <div className="card muted tappable" key={d.billId} onClick={() => onOpenBill(d.billId)}>
           <div className="row between">
@@ -169,6 +173,7 @@ function OwedToMe({
   onChange: () => Promise<void>;
   onOpenBill: (billId: string) => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -176,8 +181,8 @@ function OwedToMe({
     const next = debtor.status === 'PAID' ? 'PENDING' : 'PAID';
     const question =
       next === 'PAID'
-        ? `${debtor.name} sizga ${money(debtor.amountDue)} so‘m qaytardimi?`
-        : `${debtor.name} uchun to‘lov belgisini bekor qilasizmi?`;
+        ? t.balance.confirmReturned(debtor.name, money(debtor.amountDue))
+        : t.balance.confirmUndo(debtor.name);
     if (!(await confirmAction(question))) return;
     setBusy(`${bill.billId}:${debtor.userId}`);
     try {
@@ -193,14 +198,16 @@ function OwedToMe({
   };
 
   if (bills.length === 0) {
-    return <Empty icon="🧾">Siz to‘lagan cheklar bu yerda ko‘rinadi</Empty>;
+    return <Empty icon="🧾">{t.balance.noPaidBills}</Empty>;
   }
 
   return (
     <>
       <div className="summary">
-        <div className="hint small">Sizga qaytarilishi kerak</div>
-        <div className={`amount big${total > 0 ? ' debt' : ' paid'}`}>{money(total)} so‘m</div>
+        <div className="hint small">{t.balance.toBeReturned}</div>
+        <div className={`amount big${total > 0 ? ' debt' : ' paid'}`}>
+          {money(total)} {t.common.currency}
+        </div>
       </div>
       {bills.map((bill) => {
         const paidCount = bill.debtors.filter((d) => d.status === 'PAID').length;
@@ -212,7 +219,7 @@ function OwedToMe({
                   {date(bill.createdAt)} · {bill.groupTitle} ›
                 </div>
                 <div className="hint small">
-                  Chek {money(bill.totalAmount)} so‘m · qaytardi {paidCount}/{bill.debtors.length}
+                  {t.balance.billLine(money(bill.totalAmount), paidCount, bill.debtors.length)}
                 </div>
               </div>
               {bill.pendingAmount > 0 && <div className="amount debt">{money(bill.pendingAmount)}</div>}
@@ -222,7 +229,7 @@ function OwedToMe({
                 <div className="list-row row" key={d.userId}>
                   <div className="grow">
                     <div className="ellipsis">
-                      {d.name} {d.isGuest && <span className="badge guest">mehmon</span>}
+                      {d.name} {d.isGuest && <span className="badge guest">{t.common.guest}</span>}
                     </div>
                     <div className="small">
                       <span className={`amount ${d.status === 'PAID' ? 'paid' : 'debt'}`}>{money(d.amountDue)}</span>{' '}
@@ -234,7 +241,7 @@ function OwedToMe({
                     disabled={busy === `${bill.billId}:${d.userId}`}
                     onClick={() => toggle(bill, d)}
                   >
-                    {d.status === 'PAID' ? 'Bekor qilish' : 'Qaytardi'}
+                    {d.status === 'PAID' ? t.balance.undo : t.balance.returned}
                   </button>
                 </div>
               ))}

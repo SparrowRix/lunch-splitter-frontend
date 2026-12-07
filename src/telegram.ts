@@ -1,7 +1,7 @@
 /** Минимальные типы Telegram WebApp SDK (telegram-web-app.js), которые использует приложение. */
 interface TelegramWebApp {
   initData: string;
-  initDataUnsafe: { start_param?: string; user?: { id: number; first_name: string } };
+  initDataUnsafe: { start_param?: string; user?: { id: number; first_name: string; language_code?: string } };
   colorScheme: 'light' | 'dark';
   /** 'unknown' — открыто не из клиента Telegram (например, ссылкой из dev:seed). */
   platform: string;

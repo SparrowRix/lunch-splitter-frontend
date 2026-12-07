@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
 import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
+import { useT } from '../i18n';
 import { prepareReceiptImage } from '../image';
 import { haptic, setClosingConfirmation } from '../telegram';
 
@@ -55,12 +56,7 @@ function partsSum(item: Item, participants: string[]): number {
 type Payer = { kind: 'person'; key: string } | { kind: 'other'; name: string };
 
 const FEE_PRESETS = [0, 10, 12, 15, 20];
-const SPLIT_MODES: { id: SplitMode; label: string }[] = [
-  { id: 'equal', label: 'Teng' },
-  { id: 'pieces', label: 'Dona' },
-  { id: 'shares', label: 'Ulush' },
-];
-const STEP_TITLES = ['Kimlar tushlik qildi?', 'Taomlar', 'Kim to‘ladi?', 'Tekshirish'];
+const SPLIT_MODES: SplitMode[] = ['equal', 'pieces', 'shares'];
 
 let nextItemId = 1;
 const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', mode: 'equal', parts: {} });
@@ -81,6 +77,7 @@ export function NewBill({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const t = useT();
   const toast = useToast();
   const [data, setData] = useState<GroupMembers | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -186,7 +183,7 @@ export function NewBill({
       const recognized = await api.recognizeReceipt(groupId, await prepareReceiptImage(file));
       if (recognized.items.length === 0) {
         haptic('warning');
-        setScanNotes({ ok: false, lines: recognized.warnings.length ? recognized.warnings : ['Taomlar topilmadi'] });
+        setScanNotes({ ok: false, lines: recognized.warnings.length ? recognized.warnings : [t.newBill.noItemsFound] });
         return;
       }
       const scanned: Item[] = recognized.items.map((it) => {
@@ -210,7 +207,7 @@ export function NewBill({
       haptic('success');
       setScanNotes({
         ok: true,
-        lines: [`${scanned.length} ta taom qo‘shildi — nomlar va narxlarni tekshiring, kim nima yeganini belgilang.`, ...recognized.warnings],
+        lines: [t.newBill.scanned(scanned.length), ...recognized.warnings],
       });
     } catch (e) {
       haptic('error');
@@ -258,16 +255,16 @@ export function NewBill({
 
   // ---- проверки шагов ----
   const itemErrors = items.map((it) => {
-    if (!it.name.trim()) return 'Taom nomini yozing';
-    if (parseQuantity(it.quantity) === null) return 'Sonini yozing';
-    if (parseAmount(it.price) === null) return 'Narxini yozing';
+    if (!it.name.trim()) return t.newBill.errName;
+    if (parseQuantity(it.quantity) === null) return t.newBill.errQuantity;
+    if (parseAmount(it.price) === null) return t.newBill.errPrice;
     const eaters = eatersOf(it, participants);
-    if (eaters.length === 0) return 'Kim yeganini belgilang';
+    if (eaters.length === 0) return t.newBill.errEaters;
     if (it.mode === 'pieces') {
       const pieces = wholePieces(it);
-      if (pieces === null) return 'Dona bo‘yicha bo‘lish uchun sonini butun yozing (2–100)';
+      if (pieces === null) return t.newBill.errPiecesWhole;
       const sum = partsSum(it, participants);
-      if (sum !== pieces) return `${sum}/${pieces} dona taqsimlandi`;
+      if (sum !== pieces) return t.newBill.piecesDistributed(sum, pieces);
     }
     return null;
   });
@@ -349,7 +346,7 @@ export function NewBill({
     const item = items[index];
     if (!item) return '';
     const name = item.name.trim();
-    if (item.mode === 'pieces') return `${name} ${ratio} dona`;
+    if (item.mode === 'pieces') return `${name} ${t.common.pieces(ratio)}`;
     if (item.mode === 'shares') return `${name} ${ratio}/${partsSum(item, participants)}`;
     return name;
   };
@@ -361,7 +358,7 @@ export function NewBill({
       <div className="page">
         <div className="notice error">{loadError}</div>
         <button className="secondary" onClick={onClose}>
-          Orqaga
+          {t.common.back}
         </button>
       </div>
     );
@@ -373,18 +370,18 @@ export function NewBill({
       <div className="page">
         <div className="empty">
           <div className="icon">{result.published ? '✅' : result.publishPending ? '⏳' : '💾'}</div>
-          <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 18 }}>Chek saqlandi · {money(result.totalAmount)} so‘m</div>
+          <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 18 }}>{t.newBill.saved(money(result.totalAmount))}</div>
           <p>
             {result.published
-              ? 'Jadval guruhdagi mavzuga yuborildi. Ishtirokchilar «To‘ladim» tugmasini bosishadi.'
+              ? t.newBill.published
               : result.publishPending
-                ? 'Telegram sekin javob bermoqda — jadval guruhda biroz keyinroq paydo bo‘ladi. Qarzlar ilovada allaqachon ko‘rinadi.'
-                : 'Guruhga yuborib bo‘lmadi, lekin qarzlar ilovada ko‘rinadi.'}
+                ? t.newBill.publishPending
+                : t.newBill.publishFailed}
           </p>
           {!result.published && result.publishError && <div className="notice">{result.publishError}</div>}
         </div>
         <button className="primary" onClick={onClose}>
-          Tayyor
+          {t.common.done}
         </button>
       </div>
     );
@@ -399,26 +396,21 @@ export function NewBill({
     <>
       <div className="topbar">
         <button className="back" onClick={goBack} disabled={scanning}>
-          ‹ {step === 0 ? 'Bekor' : 'Orqaga'}
+          ‹ {step === 0 ? t.common.cancel : t.common.back}
         </button>
         <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
-          {STEP_TITLES[step]}
+          {t.newBill.steps[step]}
         </h1>
         <span style={{ width: 56 }} />
       </div>
       <div className="steps">
-        {STEP_TITLES.map((t, i) => (
-          <span key={t} className={i <= step ? 'on' : ''} />
+        {t.newBill.steps.map((title, i) => (
+          <span key={title} className={i <= step ? 'on' : ''} />
         ))}
       </div>
 
       <div className="page">
-        {!data.group.hasObetiTopic && step === 0 && (
-          <div className="notice">
-            Bot guruhdagi «Obeti» mavzusini hali bilmaydi — chek saqlanadi, lekin guruhga yuborilmaydi. Mavzu ichida
-            /obeti yozing.
-          </div>
-        )}
+        {!data.group.hasObetiTopic && step === 0 && <div className="notice">{t.newBill.noTopic}</div>}
 
         {step === 0 && (
           <>
@@ -429,26 +421,26 @@ export function NewBill({
                   <input type="checkbox" checked={selected.includes(p.key)} onChange={() => toggleParticipant(p.key)} />
                   <span className="grow ellipsis">
                     {p.name}
-                    {p.member?.isMe && <span className="hint"> (siz)</span>}
+                    {p.member?.isMe && <span className="hint"> ({t.common.you})</span>}
                   </span>
-                  {(!p.member || p.member.isGuest) && <span className="badge guest">mehmon</span>}
+                  {(!p.member || p.member.isGuest) && <span className="badge guest">{t.common.guest}</span>}
                 </label>
               ))}
             </div>
-            <h2>Mehmon qo‘shish</h2>
+            <h2>{t.newBill.addGuest}</h2>
             <div className="card row">
               <input
-                placeholder="Ismi"
+                placeholder={t.newBill.guestName}
                 value={guestName}
                 maxLength={100}
                 onChange={(e) => setGuestName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addGuest()}
               />
               <button className="secondary small" onClick={addGuest} disabled={!guestName.trim()}>
-                Qo‘shish
+                {t.common.add}
               </button>
             </div>
-            <p className="hint small">Guruhda yo‘q, lekin tushlikda bo‘lganlar. Keyingi safar ro‘yxatda chiqadi.</p>
+            <p className="hint small">{t.newBill.guestHint}</p>
           </>
         )}
 
@@ -468,10 +460,10 @@ export function NewBill({
                       if (file) void scanReceipt(file);
                     }}
                   />
-                  {scanning ? 'Chek o‘qilmoqda…' : '📷 Chekni skanerlash'}
+                  {scanning ? t.newBill.scanning : t.newBill.scan}
                 </label>
                 <div className="hint small" style={{ marginTop: 8 }}>
-                  Rasmdan taomlar va narxlar avtomatik to‘ldiriladi. Rasm faqat o‘qish uchun yuboriladi va saqlanmaydi.
+                  {t.newBill.scanHint}
                 </div>
                 {scanNotes && (
                   <div className={`notice${scanNotes.ok ? '' : ' error'}`} style={{ marginBottom: 0 }}>
@@ -497,12 +489,12 @@ export function NewBill({
                     <span className="hint small">#{index + 1}</span>
                     {items.length > 1 && (
                       <button className="ghost small" onClick={() => setItems((prev) => prev.filter((it) => it.id !== item.id))}>
-                        O‘chirish
+                        {t.common.remove}
                       </button>
                     )}
                   </div>
                   <input
-                    placeholder="Taom nomi, masalan: Хаш"
+                    placeholder={t.newBill.dishPlaceholder}
                     value={item.name}
                     maxLength={120}
                     onChange={(e) => updateItem(item.id, { name: e.target.value })}
@@ -511,7 +503,7 @@ export function NewBill({
                     <input
                       style={{ width: 80, flex: 'none' }}
                       inputMode="decimal"
-                      aria-label="Soni"
+                      aria-label={t.newBill.quantity}
                       value={item.quantity}
                       onChange={(e) => updateItem(item.id, { quantity: e.target.value })}
                     />
@@ -519,27 +511,27 @@ export function NewBill({
                     <input
                       className="price"
                       inputMode="numeric"
-                      placeholder="1 donasi narxi, so‘m"
+                      placeholder={t.newBill.pricePlaceholder}
                       value={item.price}
                       onChange={(e) => updateItem(item.id, { price: groupAmountInput(e.target.value) })}
                     />
                   </div>
                   {parseQuantity(item.quantity) !== 1 && itemTotal(item) !== null && (
                     <div className="hint small" style={{ marginTop: 6, textAlign: 'right' }}>
-                      = {money(itemTotal(item)!)} so‘m
+                      = {money(itemTotal(item)!)} {t.common.currency}
                     </div>
                   )}
-                  <div className="segmented" role="radiogroup" aria-label="Qanday bo‘linadi">
-                    {SPLIT_MODES.map((m) => (
+                  <div className="segmented" role="radiogroup" aria-label={t.newBill.howSplit}>
+                    {SPLIT_MODES.map((mode) => (
                       <button
-                        key={m.id}
+                        key={mode}
                         role="radio"
-                        aria-checked={item.mode === m.id}
-                        className={item.mode === m.id ? 'on' : ''}
-                        disabled={m.id === 'pieces' && pieces === null && item.mode !== 'pieces'}
-                        onClick={() => changeMode(item, m.id)}
+                        aria-checked={item.mode === mode}
+                        className={item.mode === mode ? 'on' : ''}
+                        disabled={mode === 'pieces' && pieces === null && item.mode !== 'pieces'}
+                        onClick={() => changeMode(item, mode)}
                       >
-                        {m.label}
+                        {t.newBill.modes[mode]}
                       </button>
                     ))}
                   </div>
@@ -547,7 +539,7 @@ export function NewBill({
                   {item.mode === 'equal' ? (
                     <>
                       <div className="row between" style={{ margin: '10px 0 8px' }}>
-                        <span className="hint small">Kim yedi?</span>
+                        <span className="hint small">{t.newBill.whoAte}</span>
                         <button
                           className="ghost small"
                           onClick={() =>
@@ -556,7 +548,7 @@ export function NewBill({
                             })
                           }
                         >
-                          {allOn ? 'Hech kim' : 'Hammasi'}
+                          {allOn ? t.newBill.nobody : t.newBill.everyone}
                         </button>
                       </div>
                       <div className="chips">
@@ -572,7 +564,7 @@ export function NewBill({
                       </div>
                       {eaters.length > 1 && total !== null && (
                         <div className="hint small" style={{ marginTop: 8 }}>
-                          Har biriga ≈ {money(total / eaters.length)} so‘m
+                          {t.newBill.each(money(total / eaters.length))}
                         </div>
                       )}
                     </>
@@ -581,22 +573,22 @@ export function NewBill({
                       <div className="hint small" style={{ margin: '10px 0 4px' }}>
                         {item.mode === 'pieces'
                           ? pieces !== null && total !== null
-                            ? `Kim necha dona yedi? 1 dona = ${money(total / pieces)} so‘m`
-                            : 'Dona bo‘yicha bo‘lish uchun sonini butun yozing (2–100)'
-                          : 'Kim necha ulush yedi? Masalan, 2 : 1 : 1'}
+                            ? t.newBill.piecesQuestion(money(total / pieces))
+                            : t.newBill.errPiecesWhole
+                          : t.newBill.sharesQuestion}
                       </div>
                       {participants.map((key) => {
                         const n = item.parts[key] ?? 0;
                         return (
                           <div className={`part-row${n > 0 ? '' : ' off'}`} key={key}>
                             <span className="grow ellipsis">{nameOf(key)}</span>
-                            <button className="step-btn" aria-label="Kamaytirish" disabled={n === 0} onClick={() => changePart(item, key, -1)}>
+                            <button className="step-btn" aria-label={t.newBill.decrease} disabled={n === 0} onClick={() => changePart(item, key, -1)}>
                               −
                             </button>
                             <span className="part-n">{n}</span>
                             <button
                               className="step-btn"
-                              aria-label="Ko‘paytirish"
+                              aria-label={t.newBill.increase}
                               disabled={item.mode === 'pieces' && pieces !== null && sum >= pieces}
                               onClick={() => changePart(item, key, 1)}
                             >
@@ -610,8 +602,8 @@ export function NewBill({
                         <div className="row between" style={{ marginTop: 8 }}>
                           <span className="hint small">
                             {sum < pieces && total !== null
-                              ? `${pieces - sum} dona hech kimga berilmagan — ${money((total / pieces) * (pieces - sum))} so‘m`
-                              : 'Taqsimlandi'}
+                              ? t.newBill.piecesLeft(pieces - sum, money((total / pieces) * (pieces - sum)))
+                              : t.newBill.distributed}
                           </span>
                           <span className={`amount small ${sum === pieces ? 'paid' : 'debt'}`}>
                             {sum} / {pieces}
@@ -625,17 +617,19 @@ export function NewBill({
               );
             })}
             <button className="secondary" onClick={() => setItems((prev) => [...prev, newItem()])}>
-              + Taom qo‘shish
+              {t.newBill.addDish}
             </button>
             <div className="row between" style={{ margin: '16px 4px' }}>
-              <span className="hint">Taomlar jami</span>
-              <span className="amount">{money(subtotal)} so‘m</span>
+              <span className="hint">{t.newBill.dishesTotal}</span>
+              <span className="amount">
+                {money(subtotal)} {t.common.currency}
+              </span>
             </div>
             {itemErrors.some(Boolean) && items.some((it) => it.name || it.price) && (
               <p className="hint small">{itemErrors.map((e, i) => (e ? `#${i + 1}: ${e}` : null)).filter(Boolean).join(' · ')}</p>
             )}
 
-            <h2>Xizmat haqi, %</h2>
+            <h2>{t.newBill.feeTitle}</h2>
             <div className="card">
               <div className="chips">
                 {FEE_PRESETS.map((p) => (
@@ -646,13 +640,13 @@ export function NewBill({
                 <input
                   style={{ width: 90 }}
                   inputMode="decimal"
-                  aria-label="Boshqa foiz"
+                  aria-label={t.newBill.otherPercent}
                   value={feePercent}
                   onChange={(e) => setFeePercent(e.target.value)}
                 />
               </div>
               <label className="field" style={{ marginTop: 12, marginBottom: 0 }}>
-                <span>Chekdagi «Итого к оплате» (ixtiyoriy, tekshirish uchun)</span>
+                <span>{t.newBill.receiptTotalLabel}</span>
                 <input
                   className="price"
                   inputMode="numeric"
@@ -667,7 +661,7 @@ export function NewBill({
 
         {step === 2 && (
           <>
-            <h2>To‘lovchi</h2>
+            <h2>{t.newBill.payer}</h2>
             <div className="card">
               <div className="chips">
                 {people
@@ -685,13 +679,13 @@ export function NewBill({
                   className={`chip${payer?.kind === 'other' ? ' on' : ''}`}
                   onClick={() => choosePayer({ kind: 'other', name: '' })}
                 >
-                  Boshqa odam…
+                  {t.newBill.otherPerson}
                 </button>
               </div>
               {payer?.kind === 'other' && (
                 <input
                   style={{ marginTop: 10 }}
-                  placeholder="To‘lovchining ismi"
+                  placeholder={t.newBill.payerName}
                   value={otherPayerName}
                   maxLength={100}
                   onChange={(e) => setOtherPayerName(e.target.value)}
@@ -699,7 +693,7 @@ export function NewBill({
               )}
             </div>
 
-            <h2>Karta</h2>
+            <h2>{t.newBill.card}</h2>
             <div className="card">
               {payerCards.length > 0 && (
                 <div style={{ marginBottom: cardChoice === 'new' ? 12 : 0 }}>
@@ -710,7 +704,7 @@ export function NewBill({
                         <span className="amount">{groupCardInput(c.number)}</span>
                         {c.isPrimary && (
                           <span className="badge primary" style={{ marginLeft: 8 }}>
-                            Asosiy
+                            {t.common.primary}
                           </span>
                         )}
                         {(c.holder || c.bank) && (
@@ -723,14 +717,14 @@ export function NewBill({
                   ))}
                   <label className="check">
                     <input type="radio" name="card" checked={cardChoice === 'new'} onChange={() => chooseCard(null)} />
-                    <span className="grow">+ Yangi karta</span>
+                    <span className="grow">{t.newBill.newCard}</span>
                   </label>
                 </div>
               )}
               {cardChoice === 'new' && (
                 <>
                   <label className="field">
-                    <span>Karta raqami</span>
+                    <span>{t.common.cardNumber}</span>
                     <input
                       inputMode="numeric"
                       autoComplete="off"
@@ -741,15 +735,15 @@ export function NewBill({
                   </label>
                   <div className="row">
                     <label className="field grow">
-                      <span>Egasi (ixtiyoriy)</span>
+                      <span>{t.common.holderOptional}</span>
                       <input value={cardHolder} maxLength={100} onChange={(e) => setCardHolder(e.target.value)} />
                     </label>
                     <label className="field grow">
-                      <span>Bank (ixtiyoriy)</span>
+                      <span>{t.common.bankOptional}</span>
                       <input value={cardBank} maxLength={60} onChange={(e) => setCardBank(e.target.value)} />
                     </label>
                   </div>
-                  <div className="hint small">Yangi karta keyingi safar uchun ro‘yxatda saqlanadi.</div>
+                  <div className="hint small">{t.newBill.newCardHint}</div>
                 </>
               )}
             </div>
@@ -764,8 +758,7 @@ export function NewBill({
               <>
                 {preview.totalDifference !== 0 && (
                   <div className="notice">
-                    Chekdagi jami hisoblangandan {money(Math.abs(preview.totalDifference))} so‘m{' '}
-                    {preview.totalDifference > 0 ? 'ko‘p' : 'kam'}. Farq xizmat haqiga qo‘shildi — narxlarni tekshiring.
+                    {t.newBill.totalDiff(money(Math.abs(preview.totalDifference)), preview.totalDifference > 0)}
                   </div>
                 )}
                 <div className="card">
@@ -792,19 +785,23 @@ export function NewBill({
                 </div>
                 <div className="card">
                   <div className="row between">
-                    <span className="hint">Taomlar</span>
+                    <span className="hint">{t.newBill.dishes}</span>
                     <span className="amount">{money(preview.subtotal)}</span>
                   </div>
                   <div className="row between" style={{ marginTop: 6 }}>
-                    <span className="hint">Xizmat haqi {fee}%</span>
+                    <span className="hint">{t.newBill.fee(fee)}</span>
                     <span className="amount">{money(preview.serviceFeeAmount)}</span>
                   </div>
                   <div className="row between" style={{ marginTop: 10 }}>
-                    <span style={{ fontWeight: 600 }}>Jami</span>
-                    <span className="amount big">{money(preview.totalAmount)} so‘m</span>
+                    <span style={{ fontWeight: 600 }}>{t.common.total}</span>
+                    <span className="amount big">
+                      {money(preview.totalAmount)} {t.common.currency}
+                    </span>
                   </div>
                   <div className="hint small" style={{ marginTop: 8 }}>
-                    To‘lovchi: {payer?.kind === 'other' ? otherPayerName.trim() : nameOf((payer as { key: string }).key)}
+                    {t.newBill.payerLine(
+                      payer?.kind === 'other' ? otherPayerName.trim() : nameOf((payer as { key: string }).key),
+                    )}
                   </div>
                 </div>
               </>
@@ -819,9 +816,9 @@ export function NewBill({
         <div className="scan-overlay" role="status" aria-live="polite">
           <div className="scan-box">
             <Spinner />
-            <div style={{ fontWeight: 600, marginTop: 12 }}>Chek o‘qilmoqda…</div>
+            <div style={{ fontWeight: 600, marginTop: 12 }}>{t.newBill.scanning}</div>
             <div className="hint small" style={{ marginTop: 4 }}>
-              Bir necha soniya kuting
+              {t.newBill.waitSeconds}
             </div>
           </div>
         </div>
@@ -830,7 +827,13 @@ export function NewBill({
       <div className="bottom">
         <div>
           <button className="primary" disabled={!canNext || scanning} onClick={goNext}>
-            {step === 3 ? (saving ? 'Yuborilmoqda…' : 'Tasdiqlash va yuborish') : step === 2 ? 'Hisoblash' : 'Davom etish'}
+            {step === 3
+              ? saving
+                ? t.newBill.sending
+                : t.newBill.confirmSend
+              : step === 2
+                ? t.newBill.calculate
+                : t.newBill.next}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Me } from './api';
 import { Spinner } from './components/ui';
+import { Lang, useLang, useT } from './i18n';
 import { Balance } from './screens/Balance';
 import { BillDetails } from './screens/BillDetails';
 import { Cards } from './screens/Cards';
@@ -37,7 +38,10 @@ type Screen =
   | { name: 'bill'; billId: string };
 
 export function App() {
+  const t = useT();
+  const { setLang } = useLang();
   const [me, setMe] = useState<Me | null>(null);
+  // 'no-telegram' и 'offline' переводятся при показе; остальное — текст с сервера.
   const [error, setError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
   // Стек экранов: «Orqaga» из деталей чека возвращает туда, откуда их открыли.
@@ -45,13 +49,14 @@ export function App() {
 
   useEffect(() => {
     if (!initData()) {
-      setError('Ilovani Telegram orqali oching: guruhdagi «📱 Ilova» tugmasi yoki /app buyrug‘i.');
+      setError('no-telegram');
       return;
     }
     api
       .me()
       .then((data) => {
         setMe(data);
+        setLang(data.language);
         const remembered = rememberedGroup();
         const initial =
           data.startGroupId ??
@@ -60,8 +65,15 @@ export function App() {
           null;
         setGroupId(initial);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Serverga ulanib bo‘lmadi'));
-  }, []);
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'offline'));
+  }, [setLang]);
+
+  /** Переключатель языка: выбор хранит сервер — он же действует для сообщений бота. */
+  const changeLanguage = (lang: Lang) => {
+    setLang(lang);
+    setMe((prev) => (prev ? { ...prev, language: lang } : prev));
+    api.setLanguage(lang).catch(() => undefined);
+  };
 
   useEffect(() => {
     if (groupId) rememberGroup(groupId);
@@ -72,7 +84,7 @@ export function App() {
       <div className="page">
         <div className="empty">
           <div className="icon">🍽</div>
-          {error}
+          {error === 'no-telegram' ? t.app.openFromTelegram : error === 'offline' ? t.common.connectionError : error}
         </div>
       </div>
     );
@@ -121,16 +133,23 @@ export function App() {
 
   return (
     <>
-      <Home me={me} groupId={groupId} onGroupChange={setGroupId} onOpen={open} onOpenBill={openBill} />
+      <Home
+        me={me}
+        groupId={groupId}
+        onGroupChange={setGroupId}
+        onLanguageChange={changeLanguage}
+        onOpen={open}
+        onOpenBill={openBill}
+      />
       <div className="bottom">
         <div>
           <button className="primary" disabled={!groupId} onClick={() => push({ name: 'new' })}>
-            ＋ Yangi chek
+            {t.app.newBill}
           </button>
         </div>
         {!groupId && (
           <div className="hint small" style={{ textAlign: 'center', marginTop: 6 }}>
-            Chek qo‘shish uchun ilovani guruhdan oching
+            {t.app.openFromGroupToAdd}
           </div>
         )}
       </div>

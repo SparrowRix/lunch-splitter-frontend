@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, SavedCard } from '../api';
 import { Empty, Spinner, useToast } from '../components/ui';
 import { card as formatCard, groupCardInput } from '../format';
+import { useT } from '../i18n';
 import { confirmAction, copyText, haptic } from '../telegram';
 
 /**
@@ -9,6 +10,7 @@ import { confirmAction, copyText, haptic } from '../telegram';
  * выбирается, когда человек — плательщик в новом чеке.
  */
 export function Cards({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const toast = useToast();
   const [cards, setCards] = useState<SavedCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function Cards({ onClose }: { onClose: () => void }) {
           bank: bank.trim() || undefined,
           makePrimary,
         }),
-      'Karta qo‘shildi',
+      t.cards.added,
     );
     if (ok) {
       setNumber('');
@@ -65,18 +67,18 @@ export function Cards({ onClose }: { onClose: () => void }) {
   };
 
   const remove = async (c: SavedCard) => {
-    if (!(await confirmAction(`${formatCard(c.number)} kartasini o‘chirasizmi?`))) return;
-    await run(c.id, () => api.deleteCard(c.id), 'Karta o‘chirildi');
+    if (!(await confirmAction(t.cards.confirmDelete(formatCard(c.number))))) return;
+    await run(c.id, () => api.deleteCard(c.id), t.cards.deleted);
   };
 
   return (
     <>
       <div className="topbar">
         <button className="back" onClick={onClose}>
-          ‹ Orqaga
+          ‹ {t.common.back}
         </button>
         <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
-          Mening kartalarim
+          {t.cards.title}
         </h1>
         <span style={{ width: 56 }} />
       </div>
@@ -84,13 +86,13 @@ export function Cards({ onClose }: { onClose: () => void }) {
         {error && <div className="notice error">{error}</div>}
         {!cards && !error && <Spinner />}
         {cards && cards.length === 0 && (
-          <Empty icon="💳">Hali karta yo‘q. Pastda qo‘shing — chek yaratganda tanlash oson bo‘ladi.</Empty>
+          <Empty icon="💳">{t.cards.empty}</Empty>
         )}
         {cards?.map((c) => (
           <div className={`card${c.isPrimary ? ' primary-card' : ''}`} key={c.id}>
             <div className="row between">
               <code className="cardno grow">{formatCard(c.number)}</code>
-              {c.isPrimary && <span className="badge primary">Asosiy</span>}
+              {c.isPrimary && <span className="badge primary">{t.common.primary}</span>}
             </div>
             {(c.holder || c.bank) && (
               <div className="hint small" style={{ marginTop: 4 }}>
@@ -103,31 +105,31 @@ export function Cards({ onClose }: { onClose: () => void }) {
                 onClick={async () => {
                   const ok = await copyText(c.number);
                   haptic(ok ? 'success' : 'error');
-                  toast(ok ? 'Karta raqami nusxalandi' : 'Nusxalab bo‘lmadi');
+                  toast(ok ? t.common.cardCopied : t.common.copyFailed);
                 }}
               >
-                Nusxalash
+                {t.common.copy}
               </button>
               {!c.isPrimary && (
                 <button
                   className="secondary small"
                   disabled={busy !== null}
-                  onClick={() => run(c.id, () => api.setPrimaryCard(c.id), 'Asosiy karta o‘zgardi')}
+                  onClick={() => run(c.id, () => api.setPrimaryCard(c.id), t.cards.primaryChanged)}
                 >
-                  Asosiy qilish
+                  {t.cards.makePrimary}
                 </button>
               )}
               <button className="ghost small danger" disabled={busy !== null} onClick={() => remove(c)}>
-                O‘chirish
+                {t.common.remove}
               </button>
             </div>
           </div>
         ))}
 
-        <h2>Karta qo‘shish</h2>
+        <h2>{t.cards.addTitle}</h2>
         <div className="card">
           <label className="field">
-            <span>Karta raqami</span>
+            <span>{t.common.cardNumber}</span>
             <input
               inputMode="numeric"
               autoComplete="off"
@@ -138,25 +140,25 @@ export function Cards({ onClose }: { onClose: () => void }) {
           </label>
           <div className="row">
             <label className="field grow">
-              <span>Egasi (ixtiyoriy)</span>
+              <span>{t.common.holderOptional}</span>
               <input value={holder} maxLength={100} onChange={(e) => setHolder(e.target.value)} />
             </label>
             <label className="field grow">
-              <span>Bank (ixtiyoriy)</span>
+              <span>{t.common.bankOptional}</span>
               <input value={bank} maxLength={60} onChange={(e) => setBank(e.target.value)} />
             </label>
           </div>
           {cards && cards.length > 0 && (
             <label className="check" style={{ borderBottom: 0 }}>
               <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
-              <span className="grow">Asosiy karta qilish</span>
+              <span className="grow">{t.cards.makePrimaryCheck}</span>
             </label>
           )}
           <button className="primary" style={{ marginTop: 8 }} disabled={digits.length !== 16 || busy !== null} onClick={add}>
-            {busy === 'add' ? 'Saqlanmoqda…' : 'Qo‘shish'}
+            {busy === 'add' ? t.cards.saving : t.common.add}
           </button>
         </div>
-        <p className="hint small">Asosiy karta yangi chekda to‘lovchi siz bo‘lsangiz avtomatik tanlanadi.</p>
+        <p className="hint small">{t.cards.hint}</p>
       </div>
     </>
   );

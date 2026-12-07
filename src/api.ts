@@ -1,3 +1,4 @@
+import { dict, Lang } from './i18n';
 import { initData } from './telegram';
 
 export interface Card {
@@ -17,6 +18,8 @@ export interface SavedCard extends Card {
 
 export interface Me {
   user: { id: string; fullName: string; card: Card | null };
+  /** Язык интерфейса: выбранный здесь раньше, иначе язык Telegram. */
+  language: Lang;
   groups: { id: string; title: string }[];
   startGroupId: string | null;
   features: { receiptRecognition: boolean };
@@ -193,13 +196,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = Array.isArray(data.message) ? data.message.join(', ') : data.message;
-    throw new ApiError(message || `Xatolik (${response.status})`, response.status);
+    // Понятные пользователю ошибки сервер уже отдаёт на его языке.
+    throw new ApiError(message || dict().common.serverError(response.status), response.status);
   }
   return data as T;
 }
 
 export const api = {
   me: () => request<Me>('GET', '/me'),
+  setLanguage: (language: Lang) => request<{ language: Lang }>('PUT', '/me/language', { language }),
   cards: () => request<{ cards: SavedCard[] }>('GET', '/cards'),
   addCard: (card: { number: string; holder?: string; bank?: string; makePrimary?: boolean }) =>
     request<{ cards: SavedCard[] }>('POST', '/cards', card),

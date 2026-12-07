@@ -1,9 +1,11 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { card as formatCard, money as formatMoney } from '../format';
+import { useT } from '../i18n';
 import { copyText, haptic } from '../telegram';
 
 export function Spinner() {
-  return <div className="spinner" aria-label="Yuklanmoqda" />;
+  const t = useT();
+  return <div className="spinner" aria-label={t.common.loading} />;
 }
 
 export function Empty({ icon, children }: { icon: string; children: ReactNode }) {
@@ -16,10 +18,11 @@ export function Empty({ icon, children }: { icon: string; children: ReactNode })
 }
 
 export function StatusBadge({ status }: { status: 'PENDING' | 'PAID' }) {
+  const t = useT();
   return status === 'PAID' ? (
-    <span className="badge paid">To‘langan</span>
+    <span className="badge paid">{t.common.statusPaid}</span>
   ) : (
-    <span className="badge pending">Kutilmoqda</span>
+    <span className="badge pending">{t.common.statusPending}</span>
   );
 }
 
@@ -52,16 +55,17 @@ export function useToast() {
 
 /** Сумма с пробелами между разрядами; нажатие копирует её без пробелов — только цифры. */
 export function CopyAmount({ amount, className = 'amount big' }: { amount: number; className?: string }) {
+  const t = useT();
   const toast = useToast();
   return (
     <button
       type="button"
       className={`copy-amount ${className}`}
-      title="Nusxalash"
+      title={t.common.copy}
       onClick={async () => {
         const ok = await copyText(String(Math.round(amount)));
         haptic(ok ? 'success' : 'error');
-        toast(ok ? 'Summa nusxalandi' : 'Nusxalab bo‘lmadi');
+        toast(ok ? t.common.amountCopied : t.common.copyFailed);
       }}
     >
       {formatMoney(amount)} <span className="copy-icon">📋</span>
@@ -71,6 +75,7 @@ export function CopyAmount({ amount, className = 'amount big' }: { amount: numbe
 
 /** Номер карты с кнопкой копирования (без пробелов — так банковские приложения вставляют его целиком). */
 export function CardNumber({ number, holder, bank }: { number: string; holder?: string | null; bank?: string | null }) {
+  const t = useT();
   const toast = useToast();
   const caption = [holder, bank].filter(Boolean).join(' · ');
   return (
@@ -84,10 +89,10 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
         onClick={async () => {
           const ok = await copyText(number);
           haptic(ok ? 'success' : 'error');
-          toast(ok ? 'Karta raqami nusxalandi' : 'Nusxalab bo‘lmadi');
+          toast(ok ? t.common.cardCopied : t.common.copyFailed);
         }}
       >
-        Nusxalash
+        {t.common.copy}
       </button>
     </div>
   );
@@ -95,10 +100,11 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
 
 /** Шапка вложенного экрана: «‹ Orqaga» и заголовок по центру. */
 export function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const t = useT();
   return (
     <div className="topbar">
       <button className="back" onClick={onBack}>
-        ‹ Orqaga
+        ‹ {t.common.back}
       </button>
       <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
         {title}
