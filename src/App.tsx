@@ -7,6 +7,7 @@ import { BillDetails } from './screens/BillDetails';
 import { Cards } from './screens/Cards';
 import { Home, HomeTarget } from './screens/Home';
 import { NewBill } from './screens/NewBill';
+import { Settings } from './screens/Settings';
 import { Stats } from './screens/Stats';
 import { initData } from './telegram';
 
@@ -32,6 +33,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'new' }
   | { name: 'cards' }
+  | { name: 'settings' }
   | { name: 'debts' }
   | { name: 'owed' }
   | { name: 'stats' }
@@ -118,6 +120,16 @@ export function App() {
   switch (screen.name) {
     case 'cards':
       return <Cards onClose={back} />;
+    case 'settings':
+      return (
+        <Settings
+          me={me}
+          groupId={groupId}
+          onLanguageChange={changeLanguage}
+          onGroupLanguageChange={changeGroupLanguage}
+          onClose={back}
+        />
+      );
     case 'debts':
       return <Balance tab="iOwe" onClose={back} onOpenBill={openBill} />;
     case 'owed':
@@ -164,8 +176,6 @@ export function App() {
         me={me}
         groupId={groupId}
         onGroupChange={setGroupId}
-        onLanguageChange={changeLanguage}
-        onGroupLanguageChange={changeGroupLanguage}
         onOpen={open}
         onOpenBill={openBill}
       />

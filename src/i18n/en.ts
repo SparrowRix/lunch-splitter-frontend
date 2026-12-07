@@ -57,6 +57,13 @@ export const en: Dict = {
     noBills: 'No bills in this group yet',
     youPaid: 'You paid',
   },
+  settings: {
+    title: 'Settings',
+    language: 'App language',
+    languageHint: 'The app and the bot’s private messages to you use this language. Only for you.',
+    confirmGroupLanguage: (group, language) =>
+      `Change the table language in “${group}” to ${language}? This changes it for every member of the group.`,
+  },
   balance: {
     titleIOwe: 'My debts',
     titleOwedToMe: 'Owed to me',

@@ -57,6 +57,13 @@ export const uz = {
     noBills: 'Bu guruhda hali chek yo‘q',
     youPaid: 'Siz to‘lagansiz',
   },
+  settings: {
+    title: 'Sozlamalar',
+    language: 'Ilova tili',
+    languageHint: 'Ilova va botning sizga yozadigan shaxsiy xabarlari shu tilda bo‘ladi. Faqat siz uchun.',
+    confirmGroupLanguage: (group: string, language: string) =>
+      `«${group}» guruhidagi jadval tili ${language} tiliga o‘zgartirilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
+  },
   balance: {
     titleIOwe: 'Qarzlarim',
     titleOwedToMe: 'Menga qarzdorlar',

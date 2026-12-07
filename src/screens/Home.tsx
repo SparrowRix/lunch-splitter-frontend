@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
 import { Empty, Spinner } from '../components/ui';
 import { date, money } from '../format';
-import { Lang, LANG_LABELS, LANGS, useLang, useT } from '../i18n';
+import { useT } from '../i18n';
 
-export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards';
+export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings';
 
 /**
  * Главная (вариант B1): приветствие, выбор группы, плитки 2×2 — «Qarzlarim»,
@@ -15,22 +15,16 @@ export function Home({
   me,
   groupId,
   onGroupChange,
-  onLanguageChange,
-  onGroupLanguageChange,
   onOpen,
   onOpenBill,
 }: {
-  /** Язык таблицы и подписи в группе — один на всех, меняет любой участник. */
-  onGroupLanguageChange: (groupId: string, lang: Lang) => void;
   me: Me;
   groupId: string | null;
   onGroupChange: (groupId: string) => void;
-  onLanguageChange: (lang: Lang) => void;
   onOpen: (target: HomeTarget) => void;
   onOpenBill: (billId: string) => void;
 }) {
   const t = useT();
-  const { lang } = useLang();
   const [debts, setDebts] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [bills, setBills] = useState<RecentBill[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +57,6 @@ export function Home({
     owedBills.flatMap((b) => b.debtors.filter((d) => d.status === 'PENDING').map((d) => d.userId)),
   ).size;
   const card = me.user.card;
-  const group = me.groups.find((g) => g.id === groupId);
 
   return (
     <>
@@ -72,19 +65,6 @@ export function Home({
           <div className="hint small">{t.home.hello}</div>
           <h1 className="ellipsis">{me.user.fullName}</h1>
         </div>
-        <select
-          className="lang-select"
-          aria-label={t.common.language}
-          title={LANG_LABELS[lang]}
-          value={lang}
-          onChange={(e) => onLanguageChange(e.target.value as Lang)}
-        >
-          {LANGS.map((code) => (
-            <option key={code} value={code}>
-              {code.toUpperCase()}
-            </option>
-          ))}
-        </select>
         {me.groups.length > 1 && (
           <select aria-label={t.home.group} value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
             {me.groups.map((g) => (
@@ -95,6 +75,10 @@ export function Home({
           </select>
         )}
         {me.groups.length === 1 && <span className="group-pill ellipsis">{me.groups[0].title}</span>}
+        {/* Язык приложения и язык таблицы в группе — в настройках. */}
+        <button className="settings-btn" aria-label={t.settings.title} title={t.settings.title} onClick={() => onOpen('settings')}>
+          ⚙️
+        </button>
       </div>
 
       <div className="page">
@@ -158,28 +142,6 @@ export function Home({
               </button>
             ))}
           </div>
-        )}
-
-        {group && (
-          <>
-            <h2>{t.home.groupLanguage}</h2>
-            <div className="card">
-              <div className="chips">
-                {LANGS.map((code) => (
-                  <button
-                    key={code}
-                    className={`chip${group.language === code ? ' on' : ''}`}
-                    onClick={() => group.language !== code && onGroupLanguageChange(group.id, code)}
-                  >
-                    {LANG_LABELS[code]}
-                  </button>
-                ))}
-              </div>
-              <div className="hint small" style={{ marginTop: 8 }}>
-                {t.home.groupLanguageHint}
-              </div>
-            </div>
-          </>
         )}
       </div>
     </>

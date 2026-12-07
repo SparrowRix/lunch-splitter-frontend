@@ -35,13 +35,6 @@ export interface RecognizedReceipt {
   imageId: string | null;
 }
 
-/** Блюдо из прошлых чеков группы — подсказка в форме. price — за штуку. */
-export interface DishSuggestion {
-  name: string;
-  price: number | null;
-  count: number;
-}
-
 export interface Member {
   userId: string;
   fullName: string;
@@ -263,7 +256,6 @@ export const api = {
   recentBills: (groupId: string, limit = 20) =>
     request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
   bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),
-  dishes: (groupId: string) => request<{ dishes: DishSuggestion[] }>('GET', `/groups/${groupId}/dishes`),
   /** Фото чека: запрос с авторизацией, поэтому не <img src>, а blob. */
   receiptImage: async (billId: string): Promise<Blob> => {
     const response = await fetch(`${API_BASE}/api/bills/${billId}/receipt-image`, {

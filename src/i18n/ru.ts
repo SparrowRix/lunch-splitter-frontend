@@ -64,6 +64,13 @@ export const ru: Dict = {
     noBills: 'В этой группе пока нет чеков',
     youPaid: 'Платили вы',
   },
+  settings: {
+    title: 'Настройки',
+    language: 'Язык приложения',
+    languageHint: 'На этом языке — приложение и личные сообщения бота вам. Только для вас.',
+    confirmGroupLanguage: (group, language) =>
+      `Сменить язык таблицы в группе «${group}» на ${language}? Это изменится для всех участников группы.`,
+  },
   balance: {
     titleIOwe: 'Мои долги',
     titleOwedToMe: 'Мне должны',

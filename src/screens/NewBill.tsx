@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, BillDetails, Card, CreateBillBody, DishSuggestion, GroupMembers, Member, SplitResult } from '../api';
+import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
 import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { useT } from '../i18n';
@@ -56,7 +56,6 @@ function partsSum(item: Item, participants: string[]): number {
 type Payer = { kind: 'person'; key: string } | { kind: 'other'; name: string };
 
 const FEE_PRESETS = [0, 10, 12, 15, 20];
-const SUGGESTIONS_SHOWN = 5;
 const SPLIT_MODES: SplitMode[] = ['equal', 'pieces', 'shares'];
 
 let nextItemId = 1;
@@ -101,8 +100,6 @@ export function NewBill({
   const [feePercent, setFeePercent] = useState('15');
   const [receiptTotal, setReceiptTotal] = useState('');
 
-  const [dishes, setDishes] = useState<DishSuggestion[]>([]);
-  const [focusedItem, setFocusedItem] = useState<number | null>(null);
   /** Фото последнего распознанного чека — прикрепится к чеку при сохранении. */
   const [receiptImageId, setReceiptImageId] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -133,8 +130,6 @@ export function NewBill({
         }
       })
       .catch((e) => setLoadError((e as Error).message));
-    // Подсказки блюд — удобство: без них форма работает как раньше.
-    api.dishes(groupId).then((d) => setDishes(d.dishes), () => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId, editBillId]);
 
@@ -217,8 +212,9 @@ export function NewBill({
     haptic('light');
     const removing = selected.includes(key);
     setSelected((prev) => (removing ? prev.filter((k) => k !== key) : [...prev, key]));
-    // Убранный участник исчезает и из позиций.
+    // Убранный участник исчезает и из позиций, и из плательщиков: платит тот, кто обедал.
     if (removing) {
+      if (payer?.kind === 'person' && payer.key === key) setPayer(null);
       setItems((prev) =>
         prev.map((it) => {
           const parts = { ...it.parts };
@@ -289,20 +285,6 @@ export function NewBill({
     setClosingConfirmation(scanning);
     return () => setClosingConfirmation(false);
   }, [scanning]);
-
-  /**
-   * Подсказки для названия: блюда прошлых чеков группы, подходящие под введённое
-   * (пустое поле — самые частые). Выбор подставляет и цену за штуку.
-   */
-  const suggestionsFor = (item: Item): DishSuggestion[] => {
-    const query = item.name.trim().toLowerCase();
-    return dishes
-      .filter((d) => {
-        const name = d.name.toLowerCase();
-        return name !== query && name.includes(query);
-      })
-      .slice(0, SUGGESTIONS_SHOWN);
-  };
 
   const updateItem = (id: number, patch: Partial<Item>) =>
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -584,32 +566,7 @@ export function NewBill({
                     value={item.name}
                     maxLength={120}
                     onChange={(e) => updateItem(item.id, { name: e.target.value })}
-                    onFocus={() => setFocusedItem(item.id)}
-                    onBlur={() => setFocusedItem((id) => (id === item.id ? null : id))}
                   />
-                  {focusedItem === item.id && suggestionsFor(item).length > 0 && (
-                    <div className="chips" style={{ marginTop: 8 }}>
-                      {suggestionsFor(item).map((s) => (
-                        <button
-                          key={s.name}
-                          className="chip"
-                          // Нажатие не должно снять фокус с поля раньше, чем сработает выбор.
-                          onPointerDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            haptic('light');
-                            updateItem(item.id, {
-                              name: s.name,
-                              ...(s.price !== null && !item.price.trim() ? { price: money(s.price) } : {}),
-                            });
-                            (document.activeElement as HTMLElement | null)?.blur();
-                          }}
-                        >
-                          {s.name}
-                          {s.price !== null && <span className="hint"> · {money(s.price)}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                   <div className="row" style={{ marginTop: 8 }}>
                     <input
                       style={{ width: 80, flex: 'none' }}
@@ -776,10 +733,9 @@ export function NewBill({
             <div className="card">
               <div className="chips">
                 {people
-                  .filter(
-                    (p) =>
-                      participants.includes(p.key) || !p.member?.isGuest || (payer?.kind === 'person' && payer.key === p.key),
-                  )
+                  // Платит обычно один из обедавших; остальные — через «Boshqa odam…».
+                  // Уже выбранный плательщик виден всегда (при правке чека он мог не есть сам).
+                  .filter((p) => participants.includes(p.key) || (payer?.kind === 'person' && payer.key === p.key))
                   .map((p) => (
                     <button
                       key={p.key}

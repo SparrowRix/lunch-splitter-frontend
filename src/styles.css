@@ -534,14 +534,17 @@ table.split td.num {
   font-size: 22px;
 }
 
-/* Переключатель языка: короткий — «UZ», «RU», «EN». */
-.topbar select.lang-select {
+/* Вход в настройки (языки) — значок в шапке главной. */
+.settings-btn {
   flex: none;
-  width: auto;
-  max-width: none;
-  padding: 6px 8px;
-  font-size: 13px;
-  font-weight: 600;
+  border: 0;
+  background: var(--card);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .group-pill {
