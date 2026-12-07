@@ -47,7 +47,10 @@ pnpm build       # tsc + vite build → dist/
   «Hammasini to‘ladim» (`POST /api/debts/settle`; закрывает тот, кто должен больше).
 - `screens/BillDetails.tsx` — «Chek tafsiloti»: плательщик, блюда и кто ел,
   Xizmat %, Jami, доли участников (mehmon, to‘lovchi, статус); должнику — «⛔ To‘ladim».
-  Создателю чека и плательщику (`canEdit`) — «✏️ Tahrirlash» и «🗑 O‘chirish».
+  Создателю чека и плательщику — «✏️ Tahrirlash» (`canEdit`: чек не закрыт) и
+  «🗑 O‘chirish» (`canDelete`: никто ещё не оплатил). Если чек исправили после моей
+  оплаты (`adjustment`), сверху карточка «Chek o‘zgartirildi» с суммой разницы и кнопкой
+  «Farq to‘g‘irlandi»; у участников с разницей — подпись «farq ±N».
 - `screens/Stats.tsx` — «Statistika» группы: Hafta/Oy/Yil, Tushlikka sarf,
   O‘rtacha tushlik, Tushliklar, Siz to‘lagan N marta, столбцы по дням/неделям/месяцам,
   «Sevimli taomlar», «Ko‘p to‘laydiganlar».

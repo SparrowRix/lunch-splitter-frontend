@@ -46,6 +46,7 @@ export function BillDetails({
   }, [load]);
 
   const me = bill?.participants.find((p) => p.isMe && !p.isPayer);
+  const mine = me;
   const debtors = bill?.participants.filter((p) => !p.isPayer) ?? [];
   const paidCount = debtors.filter((p) => p.status === 'PAID').length;
 
@@ -76,6 +77,25 @@ export function BillDetails({
     try {
       setReceiptUrl(URL.createObjectURL(await api.receiptImage(billId)));
     } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Чек исправили после моей оплаты: разницу доплатил (или получил обратно) — отмечаю.
+  const resolveDifference = async () => {
+    if (!bill || mine?.adjustment == null) return;
+    const amount = money(Math.abs(mine.adjustment));
+    if (!(await confirmAction((mine.adjustment > 0 ? t.bill.confirmDiffOwe : t.bill.confirmDiffRefund)(amount)))) return;
+    setBusy(true);
+    try {
+      const { message } = await api.resolveAdjustment(bill.billId);
+      haptic('success');
+      toast(message);
+      await load();
+    } catch (e) {
+      haptic('error');
       toast((e as Error).message);
     } finally {
       setBusy(false);
@@ -139,6 +159,27 @@ export function BillDetails({
               </div>
             )}
 
+            {mine?.adjustment != null && (
+              <div className="card">
+                <div className="row between">
+                  <span style={{ fontWeight: 600 }}>✏️ {t.bill.diffTitle}</span>
+                  <CopyAmount
+                    amount={Math.abs(mine.adjustment)}
+                    className={`amount big ${mine.adjustment > 0 ? 'debt' : 'paid'}`}
+                  />
+                </div>
+                <div className="hint small" style={{ marginTop: 6 }}>
+                  {(mine.adjustment > 0 ? t.bill.diffOwe : t.bill.diffRefund)(money(Math.abs(mine.adjustment)), bill.payerName)}
+                </div>
+                {mine.adjustment > 0 && bill.payerCardNumber && (
+                  <CardNumber number={bill.payerCardNumber} holder={bill.payerCardHolder} bank={bill.payerCardBank} />
+                )}
+                <button className="primary" style={{ marginTop: 10 }} disabled={busy} onClick={resolveDifference}>
+                  ✅ {t.bill.diffResolve}
+                </button>
+              </div>
+            )}
+
             <h2>{t.bill.dishes}</h2>
             <div className="card">
               <table className="split">
@@ -198,19 +239,29 @@ export function BillDetails({
                       {money(p.amountDue)}
                     </div>
                     {!p.isPayer && <StatusBadge status={p.status} />}
+                    {p.adjustment != null && (
+                      <div className="hint small">
+                        {t.bill.diffBadge(`${p.adjustment > 0 ? '+' : '−'}${money(Math.abs(p.adjustment))}`)}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
 
-            {bill.canEdit && (
+            {/* Править — пока чек не закрыт; удалить — пока никто не оплатил. */}
+            {(bill.canEdit || bill.canDelete) && (
               <div className="row" style={{ marginTop: 16 }}>
-                <button className="secondary grow" disabled={busy} onClick={() => onEdit(bill.billId, bill.groupId)}>
-                  {t.bill.edit}
-                </button>
-                <button className="secondary grow danger" disabled={busy} onClick={remove}>
-                  {t.bill.delete}
-                </button>
+                {bill.canEdit && (
+                  <button className="secondary grow" disabled={busy} onClick={() => onEdit(bill.billId, bill.groupId)}>
+                    {t.bill.edit}
+                  </button>
+                )}
+                {bill.canDelete && (
+                  <button className="secondary grow danger" disabled={busy} onClick={remove}>
+                    {t.bill.delete}
+                  </button>
+                )}
               </div>
             )}
           </>

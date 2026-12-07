@@ -113,8 +113,10 @@ export interface BillDetails {
   totalAmount: number;
   payerId: string;
   editedAt: string | null;
-  /** Править и удалять могут тот, кто создал чек, и плательщик. */
+  /** Править могут тот, кто создал чек, и плательщик — пока чек не закрыт. */
   canEdit: boolean;
+  /** Удалить — они же и только пока никто не оплатил. */
+  canDelete: boolean;
   hasReceiptImage: boolean;
   items: {
     name: string;
@@ -135,6 +137,8 @@ export interface BillDetails {
     serviceFeeAmount: number;
     amountDue: number;
     status: PaymentStatus;
+    /** Чек исправили после оплаты: > 0 — доплатить, < 0 — плательщик должен вернуть. */
+    adjustment: number | null;
   }[];
 }
 
@@ -275,6 +279,9 @@ export const api = {
       `/bills/${billId}`,
       body,
     ),
+  /** «Farq to‘g‘irlandi»: разницу после правки чека я доплатил или получил обратно. */
+  resolveAdjustment: (billId: string) =>
+    request<{ result: string; message: string }>('POST', `/bills/${billId}/adjustment/resolve`),
   deleteBill: (billId: string) => request<{ deleted: boolean }>('DELETE', `/bills/${billId}`),
   stats: (groupId: string, period: StatsPeriod) => request<GroupStats>('GET', `/groups/${groupId}/stats?period=${period}`),
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),

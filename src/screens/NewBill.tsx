@@ -852,6 +852,9 @@ export function NewBill({
               )}
             </div>
 
+            {/* Карта — того, кто платил: пока плательщик не выбран, показывать нечего. */}
+            {payer && (
+              <>
             <h2>{t.newBill.card}</h2>
             <div className="card">
               {payerCards.length > 0 && (
@@ -906,6 +909,8 @@ export function NewBill({
                 </>
               )}
             </div>
+              </>
+            )}
           </>
         )}
 
