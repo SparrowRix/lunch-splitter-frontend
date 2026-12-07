@@ -41,6 +41,8 @@ export interface Member {
   username: string | null;
   isGuest: boolean;
   isMe: boolean;
+  /** Сколько раз обедал с группой за последние 90 дней — частые идут первыми. */
+  lunchCount: number;
   card: Card | null;
   /** Сохранённые карты, последняя использованная — первой. */
   cards: Card[];

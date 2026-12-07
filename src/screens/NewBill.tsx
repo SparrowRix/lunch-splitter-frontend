@@ -26,6 +26,11 @@ interface Item {
   mode: SplitMode;
   /** Кто ел и сколько: в режиме «поровну» — 1, иначе штуки или доли; 0 — не ел. */
   parts: Record<string, number>;
+  /**
+   * «Umumiy»: блюдо ели все — делится поровну на всех участников чека, карточка
+   * с «Kim yedi?» скрыта. parts при этом не трогаем: снимут отметку — вернутся.
+   */
+  shared: boolean;
 }
 
 /** Больше 100 backend в одной доле не принимает. */
@@ -59,7 +64,10 @@ const FEE_PRESETS = [0, 10, 12, 15, 20];
 const SPLIT_MODES: SplitMode[] = ['equal', 'pieces', 'shares'];
 
 let nextItemId = 1;
-const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', mode: 'equal', parts: {} });
+const newItem = (): Item => ({ id: nextItemId++, name: '', quantity: '1', price: '', mode: 'equal', parts: {}, shared: false });
+
+/** Сколько часто выходящих показывать чипами над общим списком. */
+const FREQUENT_SHOWN = 8;
 
 /**
  * Новый чек в 4 шага: участники → позиции и кто что ел → плательщик, карта и
@@ -89,6 +97,7 @@ export function NewBill({
   const [selected, setSelected] = useState<string[]>([]);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [guestName, setGuestName] = useState('');
+  const [search, setSearch] = useState('');
   const [items, setItems] = useState<Item[]>([newItem()]);
   const [payer, setPayer] = useState<Payer | null>(null);
   const [otherPayerName, setOtherPayerName] = useState('');
@@ -142,7 +151,7 @@ export function NewBill({
       { userId: bill.payerId, fullName: bill.payerName, isGuest: false, isMe: bill.isMePayer },
     ]
       .filter((p, i, all) => !known.has(p.userId) && all.findIndex((x) => x.userId === p.userId) === i)
-      .map((p) => ({ ...p, username: null, card: null, cards: [] }));
+      .map((p) => ({ ...p, username: null, lunchCount: 0, card: null, cards: [] }));
     const members = [...d.members, ...gone];
     setData({ ...d, members });
 
@@ -166,6 +175,7 @@ export function NewBill({
           price: money(exact ? unit : it.totalPrice),
           mode,
           parts: Object.fromEntries(it.shares.map((s) => [s.userId, s.ratio])),
+          shared: false,
         };
       }),
     );
@@ -260,6 +270,7 @@ export function NewBill({
           price: money(exact ? unit : it.totalPrice),
           mode: 'equal' as const,
           parts: {},
+          shared: false,
         };
       });
       // Пустую заготовку заменяем, уже введённые позиции оставляем.
@@ -316,8 +327,15 @@ export function NewBill({
     updateItem(item.id, { mode, parts: Object.fromEntries(eaters.map((key) => [key, each])) });
   };
 
+  /** Блюдо можно сделать общим, когда у него есть название и цена: в общем их не поправить. */
+  const canShare = (it: Item) => it.name.trim() !== '' && itemTotal(it) !== null;
+
+  /** Общее блюдо считается так, будто его поровну ели все участники чека. */
+  const effective = (it: Item): Item =>
+    it.shared ? { ...it, mode: 'equal', parts: Object.fromEntries(participants.map((key) => [key, 1])) } : it;
+
   // ---- проверки шагов ----
-  const itemErrors = items.map((it) => {
+  const itemErrors = items.map(effective).map((it) => {
     if (!it.name.trim()) return t.newBill.errName;
     if (parseQuantity(it.quantity) === null) return t.newBill.errQuantity;
     if (parseAmount(it.price) === null) return t.newBill.errPrice;
@@ -331,6 +349,7 @@ export function NewBill({
     }
     return null;
   });
+  const sharedCount = items.filter((it) => it.shared).length;
   const subtotal = items.reduce((acc, it) => acc + (itemTotal(it) ?? 0), 0);
   const fee = Number(feePercent.replace(',', '.'));
   const feeValid = Number.isFinite(fee) && fee >= 0 && fee <= 100;
@@ -353,7 +372,7 @@ export function NewBill({
       receiptImageId: receiptImageId ?? undefined,
       serviceFeePercent: fee,
       receiptTotal: receiptTotalValue ?? undefined,
-      items: items.map((it) => ({
+      items: items.map(effective).map((it) => ({
         name: it.name.trim(),
         quantity: parseQuantity(it.quantity) ?? 1,
         totalPrice: itemTotal(it) ?? 0,
@@ -407,7 +426,7 @@ export function NewBill({
 
   /** «Шашлык 3 dona», «Плов 2/4», «Чай» — что человек ел, для предпросмотра. */
   const shareLabel = (index: number, ratio: number) => {
-    const item = items[index];
+    const item = items[index] && effective(items[index]);
     if (!item) return '';
     const name = item.name.trim();
     if (item.mode === 'pieces') return `${name} ${t.common.pieces(ratio)}`;
@@ -460,6 +479,18 @@ export function NewBill({
     ...guests.map((g) => ({ key: g.key, name: g.fullName })),
   ];
 
+  // Шаг «кто обедал»: в большой группе обычно ходит одна и та же компания — частые
+  // (и я сам) чипами наверху, остальных ищут по имени.
+  const query = search.trim().toLowerCase();
+  const found = query ? people.filter((p) => p.name.toLowerCase().includes(query)) : people;
+  const frequent =
+    people.length > FREQUENT_SHOWN
+      ? people
+          .filter((p) => p.member && (p.member.isMe || p.member.lunchCount > 0))
+          .sort((a, b) => Number(b.member!.isMe) - Number(a.member!.isMe) || b.member!.lunchCount - a.member!.lunchCount)
+          .slice(0, FREQUENT_SHOWN)
+      : [];
+
   return (
     <>
       <div className="topbar">
@@ -482,9 +513,37 @@ export function NewBill({
 
         {step === 0 && (
           <>
-            <h2>{data.group.title}</h2>
+            <input
+              type="search"
+              placeholder={t.newBill.searchPeople}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {!query && frequent.length > 0 && (
+              <>
+                <h2>{t.newBill.frequent}</h2>
+                <div className="card">
+                  <div className="chips">
+                    {frequent.map((p) => (
+                      <button
+                        key={p.key}
+                        className={`chip${selected.includes(p.key) ? ' on' : ''}`}
+                        aria-pressed={selected.includes(p.key)}
+                        onClick={() => toggleParticipant(p.key)}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+            <h2>
+              {data.group.title} · {t.newBill.everyoneCount(people.length)}
+            </h2>
             <div className="card">
-              {people.map((p) => (
+              {found.length === 0 && <div className="hint">{t.newBill.nobodyFound}</div>}
+              {found.map((p) => (
                 <label className="check" key={p.key}>
                   <input type="checkbox" checked={selected.includes(p.key)} onChange={() => toggleParticipant(p.key)} />
                   <span className="grow ellipsis">
@@ -495,6 +554,7 @@ export function NewBill({
                 </label>
               ))}
             </div>
+            <p className="hint small">{t.newBill.selectedCount(selected.length)}</p>
             <h2>{t.newBill.addGuest}</h2>
             <div className="card row">
               <input
@@ -542,7 +602,36 @@ export function NewBill({
                 )}
               </div>
             )}
+            {items.some(canShare) && (
+              <>
+                <h2>{t.newBill.sharedTitle}</h2>
+                <div className="card">
+                  <div className="chips">
+                    {items.filter(canShare).map((item) => (
+                      <button
+                        key={item.id}
+                        className={`chip${item.shared ? ' on' : ''}`}
+                        aria-pressed={item.shared}
+                        onClick={() => {
+                          haptic('light');
+                          updateItem(item.id, { shared: !item.shared });
+                        }}
+                      >
+                        {item.name.trim()}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="hint small" style={{ marginTop: 8 }}>
+                    {sharedCount > 0 ? t.newBill.sharedSummary(sharedCount, participants.length) : t.newBill.sharedPick}
+                  </div>
+                </div>
+                <h2>{t.newBill.dishesTitle(items.length - sharedCount)}</h2>
+                {sharedCount === items.length && <p className="hint small">{t.newBill.allShared}</p>}
+              </>
+            )}
             {items.map((item, index) => {
+              // Общее блюдо живёт чипом наверху; карточка вернётся, когда отметку снимут.
+              if (item.shared) return null;
               const eaters = eatersOf(item, participants);
               const allOn = participants.every((k) => (item.parts[k] ?? 0) > 0);
               const total = itemTotal(item);
