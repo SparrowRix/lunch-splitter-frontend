@@ -40,6 +40,8 @@ export const en: Dict = {
   home: {
     hello: 'Hello,',
     group: 'Group',
+    groupLanguage: 'Language of the group table',
+    groupLanguageHint: 'The bot posts the table, caption and buttons in the group in this language. One for everyone.',
     myDebts: 'My debts',
     billsCount: (n) => `${n} bill${s(n)}`,
     noDebt: 'No debts',
@@ -119,6 +121,11 @@ export const en: Dict = {
   },
   stats: {
     title: 'Statistics',
+    report: 'Excel report',
+    reportHint: 'Monthly group report: who spent how much, how often they paid, and the list of bills. The bot sends the file to you privately.',
+    reportThisMonth: 'This month',
+    reportPrevMonth: 'Last month',
+    reportSent: '📩 The bot sent the report to you privately',
     periods: { week: 'Week', month: 'Month', year: 'Year' },
     charts: { week: 'By day', month: 'By week', year: 'By month' },
     empty: 'No lunches in this period',

@@ -76,6 +76,15 @@ export function App() {
     api.setLanguage(lang).catch(() => undefined);
   };
 
+  /** Язык сообщений бота в группе; не сохранился — возвращаем прежний. */
+  const changeGroupLanguage = (id: string, lang: Lang) => {
+    const set = (language: Lang) =>
+      setMe((prev) => (prev ? { ...prev, groups: prev.groups.map((g) => (g.id === id ? { ...g, language } : g)) } : prev));
+    const before = me?.groups.find((g) => g.id === id)?.language;
+    set(lang);
+    api.setGroupLanguage(id, lang).catch(() => before && set(before));
+  };
+
   useEffect(() => {
     if (groupId) rememberGroup(groupId);
   }, [groupId]);
@@ -156,6 +165,7 @@ export function App() {
         groupId={groupId}
         onGroupChange={setGroupId}
         onLanguageChange={changeLanguage}
+        onGroupLanguageChange={changeGroupLanguage}
         onOpen={open}
         onOpenBill={openBill}
       />

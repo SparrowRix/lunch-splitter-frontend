@@ -40,6 +40,8 @@ export const uz = {
   home: {
     hello: 'Salom,',
     group: 'Guruh',
+    groupLanguage: 'Guruhdagi jadval tili',
+    groupLanguageHint: 'Guruhga yuboriladigan jadval, izoh va tugmalar shu tilda bo‘ladi. Hamma uchun bitta.',
     myDebts: 'Qarzlarim',
     billsCount: (n: number) => `${n} ta chek`,
     noDebt: 'Qarz yo‘q',
@@ -120,6 +122,11 @@ export const uz = {
   },
   stats: {
     title: 'Statistika',
+    report: 'Excel hisobot',
+    reportHint: 'Guruh bo‘yicha oylik hisobot: kim qancha sarflagan, necha marta to‘lagan va cheklar. Fayl botdan shaxsiy xabarda keladi.',
+    reportThisMonth: 'Shu oy',
+    reportPrevMonth: 'O‘tgan oy',
+    reportSent: '📩 Hisobot botdan shaxsiy xabarda yuborildi',
     periods: { week: 'Hafta', month: 'Oy', year: 'Yil' },
     charts: { week: 'Kunlar bo‘yicha', month: 'Haftalar bo‘yicha', year: 'Oylar bo‘yicha' },
     empty: 'Bu davrda tushliklar yo‘q',

@@ -16,9 +16,12 @@ export function Home({
   groupId,
   onGroupChange,
   onLanguageChange,
+  onGroupLanguageChange,
   onOpen,
   onOpenBill,
 }: {
+  /** Язык таблицы и подписи в группе — один на всех, меняет любой участник. */
+  onGroupLanguageChange: (groupId: string, lang: Lang) => void;
   me: Me;
   groupId: string | null;
   onGroupChange: (groupId: string) => void;
@@ -60,6 +63,7 @@ export function Home({
     owedBills.flatMap((b) => b.debtors.filter((d) => d.status === 'PENDING').map((d) => d.userId)),
   ).size;
   const card = me.user.card;
+  const group = me.groups.find((g) => g.id === groupId);
 
   return (
     <>
@@ -154,6 +158,28 @@ export function Home({
               </button>
             ))}
           </div>
+        )}
+
+        {group && (
+          <>
+            <h2>{t.home.groupLanguage}</h2>
+            <div className="card">
+              <div className="chips">
+                {LANGS.map((code) => (
+                  <button
+                    key={code}
+                    className={`chip${group.language === code ? ' on' : ''}`}
+                    onClick={() => group.language !== code && onGroupLanguageChange(group.id, code)}
+                  >
+                    {LANG_LABELS[code]}
+                  </button>
+                ))}
+              </div>
+              <div className="hint small" style={{ marginTop: 8 }}>
+                {t.home.groupLanguageHint}
+              </div>
+            </div>
+          </>
         )}
       </div>
     </>

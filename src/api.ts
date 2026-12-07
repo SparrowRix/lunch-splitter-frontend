@@ -20,7 +20,8 @@ export interface Me {
   user: { id: string; fullName: string; card: Card | null };
   /** Язык интерфейса: выбранный здесь раньше, иначе язык Telegram. */
   language: Lang;
-  groups: { id: string; title: string }[];
+  /** language — язык таблицы и подписи в самой группе. */
+  groups: { id: string; title: string; language: Lang }[];
   startGroupId: string | null;
   features: { receiptRecognition: boolean };
 }
@@ -230,6 +231,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   me: () => request<Me>('GET', '/me'),
   setLanguage: (language: Lang) => request<{ language: Lang }>('PUT', '/me/language', { language }),
+  setGroupLanguage: (groupId: string, language: Lang) =>
+    request<{ language: Lang }>('PUT', `/groups/${groupId}/language`, { language }),
+  /** Отчёт за месяц («2026-12»; пусто — текущий): бот присылает Excel в личку. */
+  report: (groupId: string, month?: string) =>
+    request<{ sent: boolean; month: string; bills: number }>('POST', `/groups/${groupId}/report`, { month }),
   cards: () => request<{ cards: SavedCard[] }>('GET', '/cards'),
   addCard: (card: { number: string; holder?: string; bank?: string; makePrimary?: boolean }) =>
     request<{ cards: SavedCard[] }>('POST', '/cards', card),

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, GroupStats, StatsPeriod } from '../api';
-import { Empty, ScreenHeader, Spinner } from '../components/ui';
+import { Empty, ScreenHeader, Spinner, useToast } from '../components/ui';
 import { money } from '../format';
 import { useT } from '../i18n';
+import { haptic } from '../telegram';
 
 const PERIODS: StatsPeriod[] = ['week', 'month', 'year'];
 
@@ -12,6 +13,8 @@ export function Stats({ groupId, onClose }: { groupId: string; onClose: () => vo
   const [period, setPeriod] = useState<StatsPeriod>('month');
   const [stats, setStats] = useState<GroupStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     let alive = true;
@@ -25,6 +28,21 @@ export function Stats({ groupId, onClose }: { groupId: string; onClose: () => vo
       alive = false;
     };
   }, [groupId, period]);
+
+  // Отчёт Excel: файл присылает бот в личку — скачивание из Mini App в Telegram ненадёжно.
+  const sendReport = async (shift: number) => {
+    setSending(true);
+    try {
+      await api.report(groupId, tashkentMonth(shift));
+      haptic('success');
+      toast(t.stats.reportSent);
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
 
   const max = Math.max(1, ...(stats?.buckets.map((b) => b.amount) ?? []));
   const chartTitle = t.stats.charts[period];
@@ -129,9 +147,31 @@ export function Stats({ groupId, onClose }: { groupId: string; onClose: () => vo
             )}
           </>
         )}
+
+        <h2>{t.stats.report}</h2>
+        <div className="card">
+          <div className="row">
+            <button className="secondary grow" disabled={sending} onClick={() => sendReport(0)}>
+              {t.stats.reportThisMonth}
+            </button>
+            <button className="secondary grow" disabled={sending} onClick={() => sendReport(-1)}>
+              {t.stats.reportPrevMonth}
+            </button>
+          </div>
+          <div className="hint small" style={{ marginTop: 8 }}>
+            {t.stats.reportHint}
+          </div>
+        </div>
       </div>
     </>
   );
+}
+
+/** Месяц по Ташкенту (UTC+5) со сдвигом: 0 — текущий, −1 — прошлый; «2026-12». */
+function tashkentMonth(shift: number): string {
+  const local = new Date(Date.now() + 5 * 60 * 60 * 1000);
+  const month = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + shift, 1));
+  return `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 /** 125 000 → «125k», 1 250 000 → «1,3M» — подпись над столбцом. */

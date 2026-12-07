@@ -47,6 +47,8 @@ export const ru: Dict = {
   home: {
     hello: 'Привет,',
     group: 'Группа',
+    groupLanguage: 'Язык таблицы в группе',
+    groupLanguageHint: 'На этом языке бот присылает в группу таблицу, подпись и кнопки. Один на всех.',
     myDebts: 'Мои долги',
     billsCount: (n) => `${n} ${plural(n, 'чек', 'чека', 'чеков')}`,
     noDebt: 'Долгов нет',
@@ -125,6 +127,11 @@ export const ru: Dict = {
   },
   stats: {
     title: 'Статистика',
+    report: 'Отчёт в Excel',
+    reportHint: 'Отчёт по группе за месяц: кто сколько потратил, сколько раз платил, и список чеков. Файл придёт в личку от бота.',
+    reportThisMonth: 'Этот месяц',
+    reportPrevMonth: 'Прошлый месяц',
+    reportSent: '📩 Отчёт отправлен в личку от бота',
     periods: { week: 'Неделя', month: 'Месяц', year: 'Год' },
     charts: { week: 'По дням', month: 'По неделям', year: 'По месяцам' },
     empty: 'За этот период обедов нет',
