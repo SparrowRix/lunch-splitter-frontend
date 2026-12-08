@@ -39,6 +39,10 @@ pnpm build       # tsc + vite build → dist/
   «Qarzlarim» (сумма красным), «Menga qarz» (зелёным), «Statistika», «Kartalarim»
   (•••• последние 4 цифры основной карты) и «So‘nggi cheklar» группы
   (дата · итог, плательщик, вернули N/M, моя доля красным/зелёным).
+- `screens/Bills.tsx` — «Cheklar»: все чеки группы с моим участием (ел, платил или внёс
+  сам), чипы-фильтр Hammasi / Yopilmagan / Yopilgan / Men to‘lagan, подгрузка по 20
+  («Yana ko‘rsatish»). На главной — 5 последних таких чеков и ссылка «Hammasi ›».
+  Строка чека — `components/BillRow.tsx`.
 - `screens/Balance.tsx` — экраны «Qarzlarim» (кому я должен, копирование карты,
   To‘ladim) и «Menga qarzdorlar» (плательщик отмечает «Qaytardi» / снимает отметку);
   долги по всем группам (если групп несколько — чипы-фильтр по группе), нажатие на чек

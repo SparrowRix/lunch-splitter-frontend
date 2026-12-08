@@ -83,6 +83,9 @@ export interface OwedToMeBill {
   debtors: { userId: string; name: string; isGuest: boolean; amountDue: number; status: PaymentStatus; paidAt: string | null }[];
 }
 
+/** Фильтр списка чеков: все мои, незакрытые, закрытые, где платил я. */
+export type BillsFilter = 'all' | 'open' | 'closed' | 'payer';
+
 /** Строка «So‘nggi cheklar». */
 export interface RecentBill {
   billId: string;
@@ -262,8 +265,12 @@ export const api = {
       expectedAmount,
       groupId,
     }),
-  recentBills: (groupId: string, limit = 20) =>
-    request<{ bills: RecentBill[] }>('GET', `/groups/${groupId}/bills?limit=${limit}`),
+  /** Чеки группы, где я участвовал (ел, платил или сам внёс), новые первыми. */
+  recentBills: (groupId: string, options: { limit?: number; offset?: number; filter?: BillsFilter } = {}) =>
+    request<{ bills: RecentBill[]; hasMore: boolean }>(
+      'GET',
+      `/groups/${groupId}/bills?limit=${options.limit ?? 20}&offset=${options.offset ?? 0}&filter=${options.filter ?? 'all'}`,
+    ),
   bill: (billId: string) => request<BillDetails>('GET', `/bills/${billId}`),
   /** Фото чека: запрос с авторизацией, поэтому не <img src>, а blob. */
   receiptImage: async (billId: string): Promise<Blob> => {

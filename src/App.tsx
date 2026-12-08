@@ -4,6 +4,7 @@ import { Spinner } from './components/ui';
 import { Lang, useLang, useT } from './i18n';
 import { Balance } from './screens/Balance';
 import { BillDetails } from './screens/BillDetails';
+import { Bills } from './screens/Bills';
 import { Cards } from './screens/Cards';
 import { Home, HomeTarget } from './screens/Home';
 import { NewBill } from './screens/NewBill';
@@ -37,6 +38,7 @@ type Screen =
   | { name: 'debts' }
   | { name: 'owed' }
   | { name: 'stats' }
+  | { name: 'bills' }
   | { name: 'bill'; billId: string }
   | { name: 'edit'; billId: string; groupId: string };
 
@@ -155,6 +157,9 @@ export function App() {
       );
     case 'stats':
       if (groupId) return <Stats groupId={groupId} onClose={back} />;
+      break;
+    case 'bills':
+      if (groupId) return <Bills groupId={groupId} onClose={back} onOpenBill={openBill} />;
       break;
     case 'new':
       if (groupId) {

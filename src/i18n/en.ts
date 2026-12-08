@@ -54,8 +54,16 @@ export const en: Dict = {
     addCard: 'Add a card',
     recentBills: 'Recent bills',
     openFromGroupToSee: 'To see bills, open the app from the group',
-    noBills: 'No bills in this group yet',
+    noBills: 'No bills with you in this group yet',
+    allBills: 'All',
     youPaid: 'You paid',
+  },
+  bills: {
+    title: 'Bills',
+    filters: { all: 'All', open: 'Open', closed: 'Closed', payer: 'Paid by me' },
+    nothingFound: 'No such bills',
+    more: 'Show more',
+    onlyMine: 'Only bills you ate on, paid for or entered yourself are shown here.',
   },
   settings: {
     title: 'Settings',

@@ -54,8 +54,16 @@ export const uz = {
     addCard: 'Karta qo‘shing',
     recentBills: 'So‘nggi cheklar',
     openFromGroupToSee: 'Cheklarni ko‘rish uchun ilovani guruhdan oching',
-    noBills: 'Bu guruhda hali chek yo‘q',
+    noBills: 'Bu guruhda siz qatnashgan chek hali yo‘q',
+    allBills: 'Hammasi',
     youPaid: 'Siz to‘lagansiz',
+  },
+  bills: {
+    title: 'Cheklar',
+    filters: { all: 'Hammasi', open: 'Yopilmagan', closed: 'Yopilgan', payer: 'Men to‘lagan' },
+    nothingFound: 'Bunday chek yo‘q',
+    more: 'Yana ko‘rsatish',
+    onlyMine: 'Bu yerda faqat siz qatnashgan, to‘lagan yoki o‘zingiz kiritgan cheklar ko‘rinadi.',
   },
   settings: {
     title: 'Sozlamalar',

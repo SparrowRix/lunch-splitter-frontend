@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
+import { BillRow } from '../components/BillRow';
 import { Empty, Spinner } from '../components/ui';
-import { date, money } from '../format';
+import { money } from '../format';
 import { useT } from '../i18n';
 
-export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings';
+export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills';
+
+/** Сколько последних чеков показывать на главной; остальные — на экране «Cheklar». */
+const RECENT_ON_HOME = 5;
 
 /**
  * Главная (вариант B1): приветствие, выбор группы, плитки 2×2 — «Qarzlarim»,
@@ -41,7 +45,7 @@ export function Home({
     if (!groupId) return;
     let alive = true;
     api
-      .recentBills(groupId, 10)
+      .recentBills(groupId, { limit: RECENT_ON_HOME })
       .then((r) => alive && setBills(r.bills))
       .catch((e) => alive && setError((e as Error).message));
     return () => {
@@ -113,46 +117,25 @@ export function Home({
           </button>
         </div>
 
-        <h2>{t.home.recentBills}</h2>
+        <div className="row between">
+          <h2>{t.home.recentBills}</h2>
+          {groupId && bills && bills.length > 0 && (
+            <button className="ghost small" onClick={() => onOpen('bills')}>
+              {t.home.allBills} ›
+            </button>
+          )}
+        </div>
         {!groupId && <Empty icon="👥">{t.home.openFromGroupToSee}</Empty>}
         {groupId && !bills && !error && <Spinner />}
         {bills && bills.length === 0 && <Empty icon="🧾">{t.home.noBills}</Empty>}
         {bills && bills.length > 0 && (
           <div className="card list">
             {bills.map((b) => (
-              <button className="list-row bill-row" key={b.billId} onClick={() => onOpenBill(b.billId)}>
-                <div className="grow">
-                  <div className="ellipsis" style={{ fontWeight: 600 }}>
-                    {date(b.createdAt)} · {money(b.totalAmount)} {t.common.currency}
-                  </div>
-                  <div className="hint small ellipsis">
-                    {b.isMePayer ? t.home.youPaid : b.payerName}
-                    {b.debtorsCount > 0 && (
-                      <>
-                        {' · '}
-                        <span className={b.paidCount === b.debtorsCount ? 'paid-text' : undefined}>
-                          {b.paidCount}/{b.debtorsCount}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <MyShare bill={b} />
-                <span className="chevron">›</span>
-              </button>
+              <BillRow key={b.billId} bill={b} onOpen={onOpenBill} />
             ))}
           </div>
         )}
       </div>
     </>
   );
-}
-
-/** Моя доля: должен — красным, вернул — зелёным; плательщику — галочка, когда вернули все. */
-function MyShare({ bill }: { bill: RecentBill }) {
-  if (bill.isMePayer) {
-    return bill.paidCount === bill.debtorsCount ? <span className="amount small paid">✓</span> : null;
-  }
-  if (bill.myAmount === null) return null;
-  return <span className={`amount small ${bill.myStatus === 'PAID' ? 'paid' : 'debt'}`}>{money(bill.myAmount)}</span>;
 }
