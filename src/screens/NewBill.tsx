@@ -509,7 +509,6 @@ export function NewBill({
       </div>
 
       <div className="page">
-        {!data.group.hasObetiTopic && step === 0 && <div className="notice">{t.newBill.noTopic}</div>}
 
         {step === 0 && (
           <>

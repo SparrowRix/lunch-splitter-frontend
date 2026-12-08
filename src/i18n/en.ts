@@ -184,12 +184,10 @@ export const en: Dict = {
     errPiecesWhole: 'To split by pieces, enter a whole quantity (2–100)',
     piecesDistributed: (sum, pieces) => `${sum}/${pieces} pcs assigned`,
     saved: (amount) => `Bill saved · ${amount} UZS`,
-    published: 'The table was sent to the group topic. Participants will tap the “To‘ladim” button.',
+    published: 'The table was sent to the group.Participants will tap the “To‘ladim” button.',
     publishPending:
       'Telegram is responding slowly — the table will appear in the group a bit later. Debts are already visible in the app.',
     publishFailed: 'Could not send to the group, but debts are visible in the app.',
-    noTopic:
-      'The bot does not know the “Obeti” topic in the group yet — the bill will be saved but not sent to the group. Send /obeti inside the topic.',
     addGuest: 'Add a guest',
     guestName: 'Name',
     guestHint: 'People who are not in the group but were at lunch. They will be on the list next time.',

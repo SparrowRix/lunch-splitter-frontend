@@ -185,12 +185,10 @@ export const uz = {
     errPiecesWhole: 'Dona bo‘yicha bo‘lish uchun sonini butun yozing (2–100)',
     piecesDistributed: (sum: number, pieces: number) => `${sum}/${pieces} dona taqsimlandi`,
     saved: (amount: string) => `Chek saqlandi · ${amount} so‘m`,
-    published: 'Jadval guruhdagi mavzuga yuborildi. Ishtirokchilar «To‘ladim» tugmasini bosishadi.',
+    published: 'Jadval guruhga yuborildi.Ishtirokchilar «To‘ladim» tugmasini bosishadi.',
     publishPending:
       'Telegram sekin javob bermoqda — jadval guruhda biroz keyinroq paydo bo‘ladi. Qarzlar ilovada allaqachon ko‘rinadi.',
     publishFailed: 'Guruhga yuborib bo‘lmadi, lekin qarzlar ilovada ko‘rinadi.',
-    noTopic:
-      'Bot guruhdagi «Obeti» mavzusini hali bilmaydi — chek saqlanadi, lekin guruhga yuborilmaydi. Mavzu ichida /obeti yozing.',
     addGuest: 'Mehmon qo‘shish',
     guestName: 'Ismi',
     guestHint: 'Guruhda yo‘q, lekin tushlikda bo‘lganlar. Keyingi safar ro‘yxatda chiqadi.',
