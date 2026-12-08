@@ -69,6 +69,16 @@ export const uz = {
     title: 'Sozlamalar',
     language: 'Ilova tili',
     languageHint: 'Ilova va botning sizga yozadigan shaxsiy xabarlari shu tilda bo‘ladi. Faqat siz uchun.',
+    topicTitle: 'Cheklar qaysi mavzuga yuboriladi',
+    topicGeneral: 'Guruhning o‘zi (General)',
+    topicHint: 'Mavzu ro‘yxatda yo‘q bo‘lsa, o‘sha mavzuda biror xabar yozing yoki u yerda /obeti buyrug‘ini yuboring — bot uni shunda ko‘radi.',
+    confirmTopic: (group: string, topic: string) =>
+      `«${group}» guruhida cheklar endi «${topic}» ga yuborilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
+    about: 'Ilova haqida',
+    appName: 'Nomi',
+    version: 'Versiya',
+    updated: 'Yangilangan',
+    author: 'Muallif',
     confirmGroupLanguage: (group: string, language: string) =>
       `«${group}» guruhidagi jadval tili ${language} tiliga o‘zgartirilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
   },

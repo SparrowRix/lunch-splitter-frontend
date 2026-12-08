@@ -8,3 +8,7 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Версия из package.json и время сборки (ISO) — подставляет Vite (define в vite.config.ts). */
+declare const __APP_VERSION__: string;
+declare const __BUILD_DATE__: string;

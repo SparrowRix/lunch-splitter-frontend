@@ -1,7 +1,15 @@
-import { Me } from '../api';
-import { ScreenHeader } from '../components/ui';
+import { useEffect, useState } from 'react';
+import { api, GroupTopics, Me } from '../api';
+import { ScreenHeader, useToast } from '../components/ui';
+import { date } from '../format';
 import { Lang, LANG_LABELS, LANGS, useLang, useT } from '../i18n';
 import { confirmAction, haptic } from '../telegram';
+
+/**
+ * Автор приложения для раздела «Ilova haqida»: имя и, если есть, ссылка
+ * (например, на Telegram). null — строка «Muallif» не показывается.
+ */
+const AUTHOR: { name: string; url?: string } | null = null;
 
 /**
  * «Sozlamalar»: язык интерфейса (мой) и язык таблицы в группе (один на всех —
@@ -23,6 +31,33 @@ export function Settings({
   const t = useT();
   const { lang } = useLang();
   const group = me.groups.find((g) => g.id === groupId);
+
+  const toast = useToast();
+  const [topics, setTopics] = useState<GroupTopics | null>(null);
+
+  useEffect(() => {
+    setTopics(null);
+    if (!groupId) return;
+    let alive = true;
+    // Не загрузились — блок выбора темы просто не показывается.
+    api.topics(groupId).then((r) => alive && setTopics(r), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [groupId]);
+
+  // Куда бот шлёт чеки — настройка на всю группу, как и язык таблицы: спрашиваем.
+  const changeTopic = async (threadId: number | null, name: string) => {
+    if (!group || !topics || topics.current === threadId) return;
+    if (!(await confirmAction(t.settings.confirmTopic(group.title, name)))) return;
+    try {
+      setTopics(await api.setTopic(group.id, threadId));
+      haptic('success');
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    }
+  };
 
   const changeGroupLanguage = async (code: Lang) => {
     if (!group || group.language === code) return;
@@ -72,6 +107,60 @@ export function Settings({
             </div>
           </>
         )}
+
+        {/* Выбор темы — только у группы с темами; в обычной чек уходит в сам чат. */}
+        {group && topics && topics.topics.length > 0 && (
+          <>
+            <h2>{t.settings.topicTitle}</h2>
+            <div className="card">
+              <div className="chips">
+                <button className={`chip${topics.current === null ? ' on' : ''}`} onClick={() => void changeTopic(null, t.settings.topicGeneral)}>
+                  {t.settings.topicGeneral}
+                </button>
+                {topics.topics.map((topic) => (
+                  <button
+                    key={topic.threadId}
+                    className={`chip${topics.current === topic.threadId ? ' on' : ''}`}
+                    onClick={() => void changeTopic(topic.threadId, topic.name)}
+                  >
+                    {topic.name}
+                  </button>
+                ))}
+              </div>
+              <div className="hint small" style={{ marginTop: 8 }}>
+                {t.settings.topicHint}
+              </div>
+            </div>
+          </>
+        )}
+
+        <h2>{t.settings.about}</h2>
+        <div className="card">
+          <div className="list-row row between">
+            <span className="hint">{t.settings.appName}</span>
+            <span>Tushlik hisobi</span>
+          </div>
+          <div className="list-row row between">
+            <span className="hint">{t.settings.version}</span>
+            <span>{__APP_VERSION__}</span>
+          </div>
+          <div className="list-row row between">
+            <span className="hint">{t.settings.updated}</span>
+            <span>{date(__BUILD_DATE__)}</span>
+          </div>
+          {AUTHOR && (
+            <div className="list-row row between">
+              <span className="hint">{t.settings.author}</span>
+              {AUTHOR.url ? (
+                <a href={AUTHOR.url} target="_blank" rel="noreferrer">
+                  {AUTHOR.name}
+                </a>
+              ) : (
+                <span>{AUTHOR.name}</span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

@@ -53,6 +53,12 @@ export interface GroupMembers {
   members: Member[];
 }
 
+export interface GroupTopics {
+  /** threadId темы, куда уходят чеки; null — сам чат группы. */
+  current: number | null;
+  topics: { threadId: number; name: string }[];
+}
+
 export type PaymentStatus = 'PENDING' | 'PAID';
 
 export interface MyDebt {
@@ -238,6 +244,10 @@ export const api = {
   setLanguage: (language: Lang) => request<{ language: Lang }>('PUT', '/me/language', { language }),
   setGroupLanguage: (groupId: string, language: Lang) =>
     request<{ language: Lang }>('PUT', `/groups/${groupId}/language`, { language }),
+  /** Темы группы-форума, которые знает бот, и куда сейчас уходят чеки (null — сам чат). */
+  topics: (groupId: string) => request<GroupTopics>('GET', `/groups/${groupId}/topics`),
+  setTopic: (groupId: string, threadId: number | null) =>
+    request<GroupTopics>('PUT', `/groups/${groupId}/topic`, { threadId }),
   /** Отчёт за месяц («2026-12»; пусто — текущий): бот присылает Excel в личку. */
   report: (groupId: string, month?: string) =>
     request<{ sent: boolean; month: string; bills: number }>('POST', `/groups/${groupId}/report`, { month }),
