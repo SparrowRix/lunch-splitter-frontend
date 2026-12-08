@@ -16,6 +16,7 @@ interface TelegramWebApp {
   isVersionAtLeast?(version: string): boolean;
   enableClosingConfirmation?(): void;
   disableClosingConfirmation?(): void;
+  openTelegramLink?(url: string): void;
 }
 
 declare global {
@@ -33,6 +34,22 @@ export function initTelegram(): void {
 
 export function initData(): string {
   return tg?.initData ?? '';
+}
+
+/**
+ * Открывает ссылку t.me: внутри Telegram — чат или профиль прямо в клиенте,
+ * в обычном браузере — новой вкладкой.
+ */
+export function openTelegramLink(url: string): void {
+  try {
+    if (tg?.openTelegramLink && tg.platform !== 'unknown') {
+      tg.openTelegramLink(url);
+      return;
+    }
+  } catch {
+    // старый клиент Telegram — откроем как обычную ссылку
+  }
+  window.open(url, '_blank', 'noopener');
 }
 
 /** Пока идёт важная операция, Telegram переспросит перед закрытием Mini App. */

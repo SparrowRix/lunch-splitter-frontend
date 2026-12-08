@@ -3,13 +3,13 @@ import { api, GroupTopics, Me } from '../api';
 import { ScreenHeader, useToast } from '../components/ui';
 import { date } from '../format';
 import { Lang, LANG_LABELS, LANGS, useLang, useT } from '../i18n';
-import { confirmAction, haptic } from '../telegram';
+import { confirmAction, haptic, openTelegramLink } from '../telegram';
 
 /**
  * Автор приложения для раздела «Ilova haqida»: имя и, если есть, ссылка
  * (например, на Telegram). null — строка «Muallif» не показывается.
  */
-const AUTHOR: { name: string; url?: string } | null = null;
+const AUTHOR: { name: string; url?: string } | null = { name: '@DevAlisher', url: 'https://t.me/DevAlisher' };
 
 /**
  * «Sozlamalar»: язык интерфейса (мой) и язык таблицы в группе (один на всех —
@@ -152,7 +152,14 @@ export function Settings({
             <div className="list-row row between">
               <span className="hint">{t.settings.author}</span>
               {AUTHOR.url ? (
-                <a href={AUTHOR.url} target="_blank" rel="noreferrer">
+                <a
+                  href={AUTHOR.url}
+                  onClick={(e) => {
+                    // В Telegram ссылка t.me открывает профиль в самом клиенте, а не в браузере.
+                    e.preventDefault();
+                    openTelegramLink(AUTHOR.url!);
+                  }}
+                >
                   {AUTHOR.name}
                 </a>
               ) : (
