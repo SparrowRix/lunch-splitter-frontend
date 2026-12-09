@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
 import { Spinner, useToast } from '../components/ui';
-import { groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
+import { card as formatCard, groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { useT } from '../i18n';
 import { prepareReceiptImage } from '../image';
 import { haptic, setClosingConfirmation } from '../telegram';
@@ -101,8 +101,12 @@ export function NewBill({
   const [items, setItems] = useState<Item[]>([newItem()]);
   const [payer, setPayer] = useState<Payer | null>(null);
   const [otherPayerName, setOtherPayerName] = useState('');
-  /** Номер выбранной сохранённой карты плательщика или 'new' — вводится новая. */
+  /**
+   * Номер выбранной сохранённой карты плательщика, 'new' — вводится новая, 'none' — без
+   * карты, 'bill' — карта, уже записанная в правимом чеке (`billCard`).
+   */
   const [cardChoice, setCardChoice] = useState<string>('new');
+  const [billCard, setBillCard] = useState<{ payerId: string; card: Card } | null>(null);
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardBank, setCardBank] = useState('');
@@ -186,25 +190,49 @@ export function NewBill({
     }
 
     setPayer({ kind: 'person', key: bill.payerId });
-    const saved = members.find((m) => m.userId === bill.payerId)?.cards.find((c) => c.number === bill.payerCardNumber);
+    const payerMember = members.find((m) => m.userId === bill.payerId);
+    const payerSaved = payerMember?.cards ?? [];
+    const saved = payerSaved.find((c) => c.number === bill.payerCardNumber);
     if (saved) chooseCard(saved);
-    else {
-      setCardChoice('new');
-      setCardNumber(groupCardInput(bill.payerCardNumber ?? ''));
-      setCardHolder(bill.payerCardHolder ?? '');
-      setCardBank(bill.payerCardBank ?? '');
-    }
+    else if (bill.payerCardNumber) {
+      // Карты чека нет среди сохранённых (владелец её удалил — номер замаскирован — или
+      // ввели когда-то вручную): оставляем отдельным вариантом «chekdagi karta».
+      setBillCard({
+        payerId: bill.payerId,
+        card: { number: bill.payerCardNumber, holder: bill.payerCardHolder, bank: bill.payerCardBank },
+      });
+      setCardChoice('bill');
+    } else if (payerSaved.length > 0 || !(payerMember?.isMe || payerMember?.isGuest)) chooseNoCard();
+    else chooseCard(null);
   }
 
   const memberById = useMemo(() => new Map(data?.members.map((m) => [m.userId, m]) ?? []), [data]);
   const nameOf = (key: string) => memberById.get(key)?.fullName ?? guests.find((g) => g.key === key)?.fullName ?? '?';
   const participants = selected;
 
+  /**
+   * Новую карту можно ввести только себе, гостю или «Boshqa odam…»: другой участник
+   * группы добавляет свою карту сам, иначе под его именем оказался бы чужой номер.
+   */
+  function canEnterCardFor(p: Payer, members: Member[] = data?.members ?? []): boolean {
+    if (p.kind === 'other') return true;
+    if (guests.some((g) => g.key === p.key)) return true;
+    const member = members.find((m) => m.userId === p.key);
+    return member?.isMe === true || member?.isGuest === true;
+  }
+
   function choosePayer(next: Payer, members: Member[] = data?.members ?? []) {
     setPayer(next);
+    if (next.kind === 'person' && billCard?.payerId === next.key) {
+      // Вернулись к плательщику чека — снова его карта из чека.
+      setCardChoice('bill');
+      return;
+    }
     // По умолчанию — последняя использованная карта плательщика.
     const saved = next.kind === 'person' ? members.find((m) => m.userId === next.key)?.cards[0] : undefined;
-    chooseCard(saved ?? null);
+    if (saved) chooseCard(saved);
+    else if (canEnterCardFor(next, members)) chooseCard(null);
+    else chooseNoCard();
   }
 
   /** Сохранённая карта заполняет поля; null — «Yangi karta», поля пустые. */
@@ -215,8 +243,19 @@ export function NewBill({
     setCardBank(saved?.bank ?? '');
   }
 
+  /** «Kartasiz»: чек уйдёт без номера карты. */
+  function chooseNoCard() {
+    setCardChoice('none');
+    setCardNumber('');
+    setCardHolder('');
+    setCardBank('');
+  }
+
   const payerCards: Card[] =
     payer?.kind === 'person' ? (data?.members.find((m) => m.userId === payer.key)?.cards ?? []) : [];
+  const canEnterCard = payer !== null && canEnterCardFor(payer);
+  /** Карта, записанная в правимом чеке, — пока плательщик тот же. */
+  const keptCard = billCard && payer?.kind === 'person' && payer.key === billCard.payerId ? billCard.card : null;
 
   const toggleParticipant = (key: string) => {
     haptic('light');
@@ -354,7 +393,15 @@ export function NewBill({
   const fee = Number(feePercent.replace(',', '.'));
   const feeValid = Number.isFinite(fee) && fee >= 0 && fee <= 100;
   const cardDigits = cardNumber.replace(/[\s-]/g, '');
-  const cardValid = /^\d{16}$/.test(cardDigits);
+  // Карта не обязательна: пустое поле — чек без карты; начали вводить — нужны все 16 цифр.
+  const cardValid = cardChoice !== 'new' || cardDigits === '' || /^\d{16}$/.test(cardDigits);
+  /** Карта, с которой чек уйдёт на сервер; null — без карты. */
+  const chosenCard: CreateBillBody['payerCard'] =
+    cardChoice === 'bill'
+      ? keptCard && { number: keptCard.number }
+      : cardChoice !== 'none' && cardDigits
+        ? { number: cardDigits, holder: cardHolder.trim() || undefined, bank: cardBank.trim() || undefined }
+        : null;
   const receiptTotalValue = receiptTotal.trim() ? parseAmount(receiptTotal) : undefined;
   const payerValid = payer?.kind === 'person' || (payer?.kind === 'other' && otherPayerName.trim().length > 0);
 
@@ -387,7 +434,8 @@ export function NewBill({
           : guests.some((g) => g.key === payer?.key)
             ? { guestKey: payer!.key }
             : { userId: (payer as { key: string }).key },
-      payerCard: { number: cardDigits, holder: cardHolder.trim() || undefined, bank: cardBank.trim() || undefined },
+      // null — явно «без карты»: иначе сервер подставил бы сохранённую карту плательщика.
+      payerCard: chosenCard ?? null,
       guests: usedGuests,
     };
   };
@@ -856,8 +904,19 @@ export function NewBill({
               <>
             <h2>{t.newBill.card}</h2>
             <div className="card">
-              {payerCards.length > 0 && (
+              {(payerCards.length > 0 || keptCard) && (
                 <div style={{ marginBottom: cardChoice === 'new' ? 12 : 0 }}>
+                  {keptCard && (
+                    <label className="check">
+                      <input type="radio" name="card" checked={cardChoice === 'bill'} onChange={() => setCardChoice('bill')} />
+                      <span className="grow">
+                        <span className="amount">{formatCard(keptCard.number)}</span>
+                        <span className="hint small" style={{ display: 'block' }}>
+                          {[t.newBill.billCard, keptCard.holder, keptCard.bank].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                    </label>
+                  )}
                   {payerCards.map((c) => (
                     <label className="check" key={c.number}>
                       <input type="radio" name="card" checked={cardChoice === c.number} onChange={() => chooseCard(c)} />
@@ -876,16 +935,28 @@ export function NewBill({
                       </span>
                     </label>
                   ))}
+                  {canEnterCard && (
+                    <label className="check">
+                      <input type="radio" name="card" checked={cardChoice === 'new'} onChange={() => chooseCard(null)} />
+                      <span className="grow">{t.newBill.newCard}</span>
+                    </label>
+                  )}
                   <label className="check">
-                    <input type="radio" name="card" checked={cardChoice === 'new'} onChange={() => chooseCard(null)} />
-                    <span className="grow">{t.newBill.newCard}</span>
+                    <input type="radio" name="card" checked={cardChoice === 'none'} onChange={chooseNoCard} />
+                    <span className="grow">{t.newBill.withoutCard}</span>
                   </label>
                 </div>
               )}
-              {cardChoice === 'new' && (
+              {!canEnterCard && <div className="hint small">{t.newBill.onlyOwnerCardHint}</div>}
+              {cardChoice === 'none' && (
+                <div className="hint small" style={{ marginTop: canEnterCard ? 0 : 6 }}>
+                  {t.newBill.withoutCardHint}
+                </div>
+              )}
+              {cardChoice === 'new' && canEnterCard && (
                 <>
                   <label className="field">
-                    <span>{t.common.cardNumber}</span>
+                    <span>{t.newBill.cardNumberOptional}</span>
                     <input
                       inputMode="numeric"
                       autoComplete="off"
@@ -904,7 +975,7 @@ export function NewBill({
                       <input value={cardBank} maxLength={60} onChange={(e) => setCardBank(e.target.value)} />
                     </label>
                   </div>
-                  <div className="hint small">{t.newBill.newCardHint}</div>
+                  <div className="hint small">{cardDigits ? t.newBill.newCardHint : t.newBill.withoutCardHint}</div>
                 </>
               )}
             </div>
@@ -966,6 +1037,10 @@ export function NewBill({
                     {t.newBill.payerLine(
                       payer?.kind === 'other' ? otherPayerName.trim() : nameOf((payer as { key: string }).key),
                     )}
+                  </div>
+                  {/* Карта не обязательна — показываем, с чем чек уйдёт в группу. */}
+                  <div className="hint small" style={{ marginTop: 4 }}>
+                    {chosenCard ? `${t.newBill.card}: ${formatCard(chosenCard.number)}` : t.balance.noCard}
                   </div>
                 </div>
               </>

@@ -144,7 +144,8 @@ export const uz = {
     title: 'Mening kartalarim',
     empty: 'Hali karta yo‘q. Pastda qo‘shing — chek yaratganda tanlash oson bo‘ladi.',
     added: 'Karta qo‘shildi',
-    confirmDelete: (card: string) => `${card} kartasini o‘chirasizmi?`,
+    confirmDelete: (card: string) =>
+      `${card} kartasini o‘chirasizmi? Shu karta ko‘rsatilgan cheklarda raqamning faqat oxirgi 4 ta raqami qoladi.`,
     deleted: 'Karta o‘chirildi',
     primaryChanged: 'Asosiy karta o‘zgardi',
     makePrimary: 'Asosiy qilish',
@@ -231,6 +232,11 @@ export const uz = {
     card: 'Karta',
     newCard: '+ Yangi karta',
     newCardHint: 'Yangi karta keyingi safar uchun ro‘yxatda saqlanadi.',
+    cardNumberOptional: 'Karta raqami (ixtiyoriy)',
+    withoutCard: 'Kartasiz',
+    billCard: 'chekdagi karta',
+    onlyOwnerCardHint: 'Ishtirokchining kartasini faqat uning o‘zi qo‘sha oladi — «Kartalarim» bo‘limida.',
+    withoutCardHint: 'Karta ko‘rsatilmasa, chek guruhga karta raqamisiz yuboriladi — qanday to‘lashni o‘zingiz kelishasiz.',
     totalDiff: (amount: string, more: boolean) =>
       `Chekdagi jami hisoblangandan ${amount} so‘m ${more ? 'ko‘p' : 'kam'}. Farq xizmat haqiga qo‘shildi — narxlarni tekshiring.`,
     dishes: 'Taomlar',

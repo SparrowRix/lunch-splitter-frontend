@@ -3,7 +3,14 @@ export function money(amount: number): string {
   return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
+/** Владелец удалил карту: в чеке от номера остались последние 4 цифры («************9012»). */
+export function isMaskedCard(number: string): boolean {
+  return number.startsWith('*');
+}
+
+/** «8600 1234 5678 9012»; замаскированный номер — «•••• 9012». */
 export function card(digits: string): string {
+  if (isMaskedCard(digits)) return `•••• ${digits.slice(-4)}`;
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 

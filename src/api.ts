@@ -187,7 +187,8 @@ export interface CreateBillBody extends CalculationBody {
   clientRequestId: string;
   receiptImageId?: string;
   payer: { userId: string } | { fullName: string } | { guestKey: string };
-  payerCard?: { number: string; holder?: string; bank?: string };
+  /** null — чек без карты (карта не обязательна). */
+  payerCard?: { number: string; holder?: string; bank?: string } | null;
   guests?: { key: string; fullName: string }[];
 }
 

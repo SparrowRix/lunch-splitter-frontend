@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { card as formatCard, money as formatMoney } from '../format';
+import { card as formatCard, isMaskedCard, money as formatMoney } from '../format';
 import { useT } from '../i18n';
 import { copyText, haptic } from '../telegram';
 
@@ -84,16 +84,19 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
         <code>{formatCard(number)}</code>
         {caption && <div className="hint small">{caption}</div>}
       </div>
-      <button
-        className="secondary small"
-        onClick={async () => {
-          const ok = await copyText(number);
-          haptic(ok ? 'success' : 'error');
-          toast(ok ? t.common.cardCopied : t.common.copyFailed);
-        }}
-      >
-        {t.common.copy}
-      </button>
+      {/* Замаскированный номер копировать незачем: по нему не перевести. */}
+      {!isMaskedCard(number) && (
+        <button
+          className="secondary small"
+          onClick={async () => {
+            const ok = await copyText(number);
+            haptic(ok ? 'success' : 'error');
+            toast(ok ? t.common.cardCopied : t.common.copyFailed);
+          }}
+        >
+          {t.common.copy}
+        </button>
+      )}
     </div>
   );
 }

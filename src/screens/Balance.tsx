@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, MyDebt, OwedToMeBill } from '../api';
 import { CardNumber, CopyAmount, Empty, ScreenHeader, Spinner, StatusBadge, useToast } from '../components/ui';
-import { date, money } from '../format';
+import { date, isMaskedCard, money } from '../format';
 import { useT } from '../i18n';
 import { confirmAction, haptic } from '../telegram';
 
@@ -184,7 +184,10 @@ function MyDebts({
       {people.length > 0 && <h2>{t.balance.byPerson}</h2>}
       {people.map((person) => {
         const net = person.iOwe - person.owesMe;
-        const withCard = person.debts.find((d) => d.payerCardNumber);
+        // Полный номер важнее замаскированного (карту удалили — остались 4 цифры).
+        const withCard =
+          person.debts.find((d) => d.payerCardNumber && !isMaskedCard(d.payerCardNumber)) ??
+          person.debts.find((d) => d.payerCardNumber);
         return (
           <div className="card" key={person.id}>
             <div className="row between">
