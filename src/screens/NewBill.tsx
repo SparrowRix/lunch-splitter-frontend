@@ -9,6 +9,15 @@ import { haptic, setClosingConfirmation } from '../telegram';
 interface Guest {
   key: string;
   fullName: string;
+  /** Username в Telegram без «@»: по нему гость сам станет участником, когда появится. */
+  username?: string;
+}
+
+/** «@Ali_V», «t.me/ali_v» → «ali_v»; '' — пусто; null — не похоже на username Telegram. */
+function normalizeUsername(raw: string): string | null {
+  const value = raw.trim().replace(/^(https?:\/\/)?t\.me\//i, '').replace(/^@/, '').toLowerCase();
+  if (!value) return '';
+  return /^[a-z0-9_]{4,32}$/.test(value) ? value : null;
 }
 
 /**
@@ -97,6 +106,7 @@ export function NewBill({
   const [selected, setSelected] = useState<string[]>([]);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [guestName, setGuestName] = useState('');
+  const [guestUsername, setGuestUsername] = useState('');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<Item[]>([newItem()]);
   const [payer, setPayer] = useState<Payer | null>(null);
@@ -277,10 +287,29 @@ export function NewBill({
   const addGuest = () => {
     const fullName = guestName.trim();
     if (!fullName) return;
+    const username = normalizeUsername(guestUsername);
+    if (username === null) {
+      toast(t.newBill.guestUsernameInvalid);
+      return;
+    }
+    if (username) {
+      // Человек с таким username уже в списке — отмечаем его, второй записи не нужно.
+      const known =
+        data?.members.find((m) => m.username?.toLowerCase() === username)?.userId ??
+        guests.find((g) => g.username === username)?.key;
+      if (known) {
+        setSelected((prev) => (prev.includes(known) ? prev : [...prev, known]));
+        setGuestName('');
+        setGuestUsername('');
+        toast(t.newBill.guestAlreadyListed);
+        return;
+      }
+    }
     const key = `guest-${Date.now().toString(36)}`;
-    setGuests((prev) => [...prev, { key, fullName }]);
+    setGuests((prev) => [...prev, { key, fullName, ...(username ? { username } : {}) }]);
     setSelected((prev) => [...prev, key]);
     setGuestName('');
+    setGuestUsername('');
   };
 
   /**
@@ -522,9 +551,9 @@ export function NewBill({
     );
   }
 
-  const people: { key: string; name: string; member?: Member }[] = [
+  const people: { key: string; name: string; member?: Member; username?: string }[] = [
     ...data.members.map((m) => ({ key: m.userId, name: m.fullName, member: m })),
-    ...guests.map((g) => ({ key: g.key, name: g.fullName })),
+    ...guests.map((g) => ({ key: g.key, name: g.fullName, username: g.username })),
   ];
 
   // Шаг «кто обедал»: в большой группе обычно ходит одна и та же компания — частые
@@ -596,6 +625,9 @@ export function NewBill({
                   <span className="grow ellipsis">
                     {p.name}
                     {p.member?.isMe && <span className="hint"> ({t.common.you})</span>}
+                    {(p.username ?? (p.member?.isGuest ? p.member.username : null)) && (
+                      <span className="hint"> @{p.username ?? p.member?.username}</span>
+                    )}
                   </span>
                   {(!p.member || p.member.isGuest) && <span className="badge guest">{t.common.guest}</span>}
                 </label>
@@ -603,7 +635,7 @@ export function NewBill({
             </div>
             <p className="hint small">{t.newBill.selectedCount(selected.length)}</p>
             <h2>{t.newBill.addGuest}</h2>
-            <div className="card row">
+            <div className="card">
               <input
                 placeholder={t.newBill.guestName}
                 value={guestName}
@@ -611,9 +643,22 @@ export function NewBill({
                 onChange={(e) => setGuestName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addGuest()}
               />
-              <button className="secondary small" onClick={addGuest} disabled={!guestName.trim()}>
-                {t.common.add}
-              </button>
+              <div className="row" style={{ marginTop: 8 }}>
+                <input
+                  className="grow"
+                  placeholder={t.newBill.guestUsername}
+                  value={guestUsername}
+                  maxLength={60}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onChange={(e) => setGuestUsername(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && addGuest()}
+                />
+                <button className="secondary small" onClick={addGuest} disabled={!guestName.trim()}>
+                  {t.common.add}
+                </button>
+              </div>
             </div>
             <p className="hint small">{t.newBill.guestHint}</p>
           </>

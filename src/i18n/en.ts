@@ -199,7 +199,11 @@ export const en: Dict = {
     publishFailed: 'Could not send to the group, but debts are visible in the app.',
     addGuest: 'Add a guest',
     guestName: 'Name',
-    guestHint: 'People who are not in the group but were at lunch. They will be on the list next time.',
+    guestUsername: '@username (optional)',
+    guestUsernameInvalid: 'Invalid username: 4–32 Latin letters, digits or _ after @',
+    guestAlreadyListed: 'This person is already on the list — selected',
+    guestHint:
+      'People who are not in the group but were at lunch. They will be on the list next time. With a Telegram @username, the bills move to the person once they open the app or tap “To‘ladim”.',
     scanning: 'Reading the receipt…',
     scan: '📷 Scan receipt',
     scanHint:

@@ -202,7 +202,11 @@ export const uz = {
     publishFailed: 'Guruhga yuborib bo‘lmadi, lekin qarzlar ilovada ko‘rinadi.',
     addGuest: 'Mehmon qo‘shish',
     guestName: 'Ismi',
-    guestHint: 'Guruhda yo‘q, lekin tushlikda bo‘lganlar. Keyingi safar ro‘yxatda chiqadi.',
+    guestUsername: '@username (ixtiyoriy)',
+    guestUsernameInvalid: 'Username noto‘g‘ri: @ dan keyin 4–32 ta lotin harfi, raqam yoki _',
+    guestAlreadyListed: 'Bu odam ro‘yxatda bor — belgilandi',
+    guestHint:
+      'Guruhda yo‘q, lekin tushlikda bo‘lganlar. Keyingi safar ro‘yxatda chiqadi. Telegram @username kiritilsa, u ilovaga kirganda yoki «To‘ladim»ni bosganda cheklari o‘ziga o‘tadi.',
     scanning: 'Chek o‘qilmoqda…',
     scan: '📷 Chekni skanerlash',
     scanHint:

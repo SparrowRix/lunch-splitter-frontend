@@ -189,7 +189,7 @@ export interface CreateBillBody extends CalculationBody {
   payer: { userId: string } | { fullName: string } | { guestKey: string };
   /** null — чек без карты (карта не обязательна). */
   payerCard?: { number: string; holder?: string; bank?: string } | null;
-  guests?: { key: string; fullName: string }[];
+  guests?: { key: string; fullName: string; username?: string }[];
 }
 
 export interface SplitResult {
