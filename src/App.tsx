@@ -7,6 +7,7 @@ import { Balance } from './screens/Balance';
 import { BillDetails } from './screens/BillDetails';
 import { Bills } from './screens/Bills';
 import { Cards } from './screens/Cards';
+import { Feedback } from './screens/Feedback';
 import { Home, HomeTarget } from './screens/Home';
 import { NewBill } from './screens/NewBill';
 import { Settings } from './screens/Settings';
@@ -36,6 +37,7 @@ type Screen =
   | { name: 'new' }
   | { name: 'cards' }
   | { name: 'settings' }
+  | { name: 'feedback' }
   | { name: 'debts' }
   | { name: 'owed' }
   | { name: 'stats' }
@@ -127,15 +129,18 @@ export function App() {
         <Settings
           me={me}
           groupId={groupId}
+          onGroupChange={setGroupId}
           onLanguageChange={changeLanguage}
           onGroupLanguageChange={changeGroupLanguage}
           onClose={back}
         />
       );
     case 'debts':
-      return <Balance tab="iOwe" onClose={back} onOpenBill={openBill} />;
+      return <Balance tab="iOwe" initialGroupId={groupId} onClose={back} onOpenBill={openBill} />;
     case 'owed':
-      return <Balance tab="owedToMe" onClose={back} onOpenBill={openBill} />;
+      return <Balance tab="owedToMe" initialGroupId={groupId} onClose={back} onOpenBill={openBill} />;
+    case 'feedback':
+      return <Feedback groupId={groupId} onClose={back} />;
     case 'bill':
       return (
         <BillDetails
@@ -180,7 +185,6 @@ export function App() {
       <Home
         me={me}
         groupId={groupId}
-        onGroupChange={setGroupId}
         onOpen={open}
         onOpenBill={openBill}
       />

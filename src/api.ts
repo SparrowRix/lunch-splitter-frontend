@@ -308,4 +308,13 @@ export const api = {
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),
   setPaymentStatus: (billId: string, userId: string, status: PaymentStatus) =>
     request<{ result: string }>('PUT', `/bills/${billId}/payments/${userId}`, { status }),
+  /** «Fikr bildirish»: бот пересылает отзыв автору приложения. */
+  feedback: (body: {
+    kind: FeedbackKind;
+    text: string;
+    groupId?: string;
+    app?: { version?: string; language?: string; theme?: string };
+  }) => request<{ sent: boolean }>('POST', '/feedback', body),
 };
+
+export type FeedbackKind = 'bug' | 'idea' | 'other';

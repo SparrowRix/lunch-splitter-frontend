@@ -14,17 +14,20 @@ export type BalanceTab = 'iOwe' | 'owedToMe';
  */
 export function Balance({
   tab,
+  initialGroupId = null,
   onClose,
   onOpenBill,
 }: {
   tab: BalanceTab;
+  /** Группа с главной: суммы там — по ней, и здесь сначала показываем её. */
+  initialGroupId?: string | null;
   onClose: () => void;
   onOpenBill: (billId: string) => void;
 }) {
   const t = useT();
   const [data, setData] = useState<{ myDebts: MyDebt[]; owedToMe: OwedToMeBill[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [group, setGroup] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(initialGroupId);
 
   const load = useCallback(async () => {
     try {

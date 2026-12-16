@@ -72,6 +72,11 @@ export const uz = {
   },
   settings: {
     title: 'Sozlamalar',
+    groupTitle: 'Guruh',
+    groupHint: 'Asosiy oynadagi balans va cheklar shu guruh bo‘yicha.',
+    theme: 'Ko‘rinish',
+    themes: { auto: 'Avto', light: 'Yorug‘', dark: 'Tungi' },
+    themeHint: 'Avto — Telegram mavzusiga qarab o‘zi almashadi. Tanlov shu telefonda saqlanadi.',
     language: 'Ilova tili',
     languageHint: 'Ilova va botning sizga yozadigan shaxsiy xabarlari shu tilda bo‘ladi. Faqat siz uchun.',
     topicTitle: 'Cheklar qaysi mavzuga yuboriladi',
@@ -86,6 +91,19 @@ export const uz = {
     author: 'Muallif',
     confirmGroupLanguage: (group: string, language: string) =>
       `«${group}» guruhidagi jadval tili ${language} tiliga o‘zgartirilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
+  },
+  feedback: {
+    title: 'Fikr bildirish',
+    intro: 'Nima yoqmadi, nima ishlamadi yoki nimani qo‘shish kerak — yozing. Xabar ilova muallifiga Telegram orqali boradi.',
+    kindTitle: 'Mavzu',
+    kinds: { bug: 'Xato', idea: 'Taklif', other: 'Boshqa' },
+    textLabel: 'Xabaringiz',
+    placeholder: 'Masalan: chekni skanerlashda…',
+    minLength: (n: number) => `Kamida ${n} ta belgi`,
+    privacy: 'Xabar bilan ismingiz, Telegram username, guruh nomi va ilova versiyasi ham yuboriladi — muallif sizga javob yoza oladi.',
+    send: 'Yuborish',
+    sending: 'Yuborilmoqda…',
+    sent: 'Rahmat! Fikringiz yuborildi',
   },
   balance: {
     titleIOwe: 'Qarzlarim',

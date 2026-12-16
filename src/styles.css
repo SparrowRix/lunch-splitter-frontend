@@ -413,8 +413,71 @@ select {
   outline: none;
 }
 
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--hint);
+}
+
+textarea.feedback-text {
+  display: block;
+  width: 100%;
+  min-height: 176px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 21px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+textarea.feedback-text:focus {
+  border-color: var(--accent);
+}
+
+/* «Sozlamalar → Guruh»: строки-радиокнопки с галочкой у выбранной. */
+button.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.choice-row:last-child {
+  border-bottom: 0;
+}
+
+button.choice-row .bill-avatar.on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+button.choice-row .check-mark {
+  color: var(--accent);
+}
+
+html[data-theme='dark'] button.choice-row .check-mark {
+  color: var(--link);
+}
+
+.tabs button .icon-svg {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
 }
 
 input:focus,
@@ -755,33 +818,6 @@ table.split td.num {
   font-size: 18px;
   font-weight: 700;
   line-height: 24px;
-}
-
-/* Группа: «пилюля» с названием; если групп несколько — внутри select. */
-.group-pill {
-  position: relative;
-  flex: none;
-  max-width: 38%;
-  height: 44px;
-  border-radius: 22px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.group-pill select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  min-height: 0;
-  cursor: pointer;
 }
 
 .balance-hero {

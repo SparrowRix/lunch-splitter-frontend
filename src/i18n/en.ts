@@ -72,6 +72,11 @@ export const en: Dict = {
   },
   settings: {
     title: 'Settings',
+    groupTitle: 'Group',
+    groupHint: 'The balance and bills on the home screen are for this group.',
+    theme: 'Appearance',
+    themes: { auto: 'Auto', light: 'Light', dark: 'Dark' },
+    themeHint: 'Auto follows your Telegram theme. The choice is saved on this phone.',
     language: 'App language',
     languageHint: 'The app and the bot’s private messages to you use this language. Only for you.',
     topicTitle: 'Topic for bills',
@@ -85,6 +90,19 @@ export const en: Dict = {
     author: 'Author',
     confirmGroupLanguage: (group, language) =>
       `Change the table language in “${group}” to ${language}? This changes it for every member of the group.`,
+  },
+  feedback: {
+    title: 'Feedback',
+    intro: 'Something you dislike, something broken or something to add — write it here. The message goes to the app author in Telegram.',
+    kindTitle: 'Topic',
+    kinds: { bug: 'Bug', idea: 'Idea', other: 'Other' },
+    textLabel: 'Your message',
+    placeholder: 'For example: when scanning a receipt…',
+    minLength: (n: number) => `At least ${n} characters`,
+    privacy: 'Your name, Telegram username, group name and app version are sent along — so the author can reply to you.',
+    send: 'Send',
+    sending: 'Sending…',
+    sent: 'Thank you! Your message was sent',
   },
   balance: {
     titleIOwe: 'My debts',

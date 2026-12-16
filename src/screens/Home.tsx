@@ -6,27 +6,31 @@ import { Empty, Spinner } from '../components/ui';
 import { initials, money } from '../format';
 import { useT } from '../i18n';
 
-export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills';
+export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills' | 'feedback';
+
+/** «Alisher Valiyev» → «Alisher»: в шапке рядом две кнопки, полное имя не помещается. */
+function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] || fullName;
+}
 
 /** Сколько последних чеков показывать на главной; остальные — на экране «Cheklar». */
 const RECENT_ON_HOME = 5;
 
 /**
- * Главная (вариант A · Balans): приветствие, группа и настройки; тёмная карточка с
- * общим балансом (мне должны − я должен) и двумя суммами — «Qarzlarim» и «Menga
+ * Главная (вариант A · Balans): «Salom, имя» и название группы (выбирается в
+ * настройках), кнопки «Fikr bildirish» и настроек; тёмная карточка с балансом по
+ * этой группе (мне должны − я должен) и двумя суммами — «Qarzlarim» и «Menga
  * qarz»; три кнопки «Statistika», «Kartalarim», «Cheklar»; «So‘nggi cheklar» группы.
  * «Yangi chek» — одна кнопка внизу, её рисует App.
  */
 export function Home({
   me,
   groupId,
-  onGroupChange,
   onOpen,
   onOpenBill,
 }: {
   me: Me;
   groupId: string | null;
-  onGroupChange: (groupId: string) => void;
   onOpen: (target: HomeTarget) => void;
   onOpenBill: (billId: string) => void;
 }) {
@@ -55,9 +59,11 @@ export function Home({
     };
   }, [groupId]);
 
-  const pending = debts?.myDebts.filter((d) => d.status === 'PENDING') ?? [];
+  // Суммы — по выбранной группе (вне группы — по всем).
+  const inGroup = (id: string) => groupId === null || id === groupId;
+  const pending = debts?.myDebts.filter((d) => d.status === 'PENDING' && inGroup(d.groupId)) ?? [];
   const iOwe = pending.reduce((acc, d) => acc + d.amountDue, 0);
-  const owedBills = debts?.owedToMe.filter((b) => b.pendingAmount > 0) ?? [];
+  const owedBills = debts?.owedToMe.filter((b) => b.pendingAmount > 0 && inGroup(b.groupId)) ?? [];
   const owedToMe = owedBills.reduce((acc, b) => acc + b.pendingAmount, 0);
   const owedPeople = new Set(
     owedBills.flatMap((b) => b.debtors.filter((d) => d.status === 'PENDING').map((d) => d.userId)),
@@ -73,27 +79,15 @@ export function Home({
           {initials(me.user.fullName)}
         </div>
         <div className="grow">
-          <div className="home-hello">{t.home.hello}</div>
-          <div className="home-name ellipsis">{me.user.fullName}</div>
-        </div>
-        {group && (
-          <div className="group-pill">
-            <span className="ellipsis">{group.title}</span>
-            {me.groups.length > 1 && (
-              <>
-                <Icon name="chevronDown" size={14} stroke={2.4} />
-                <select aria-label={t.home.group} value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
-                  {me.groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.title}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
+          <div className="home-name ellipsis">
+            {t.home.hello} {firstName(me.user.fullName)}
           </div>
-        )}
-        {/* Язык приложения, язык таблицы в группе и тема для чеков — в настройках. */}
+          {group && <div className="home-hello ellipsis">{group.title}</div>}
+        </div>
+        <button className="round" aria-label={t.feedback.title} title={t.feedback.title} onClick={() => onOpen('feedback')}>
+          <Icon name="feedback" />
+        </button>
+        {/* Группа, тема, язык приложения, язык таблицы в группе и тема для чеков — в настройках. */}
         <button className="round" aria-label={t.settings.title} title={t.settings.title} onClick={() => onOpen('settings')}>
           <Icon name="settings" />
         </button>

@@ -33,25 +33,58 @@ export const tg: TelegramWebApp | undefined = window.Telegram?.WebApp;
 export function initTelegram(): void {
   applyTheme();
   try {
-    tg?.onEvent?.('themeChanged', applyTheme);
+    tg?.onEvent?.('themeChanged', () => applyTheme());
   } catch {
     // старый клиент Telegram — тема просто не переключится на лету
   }
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
   tg?.ready();
   tg?.expand();
 }
 
+/** Выбор в «Sozlamalar → Ko‘rinish»: auto — как в Telegram (или в системе). */
+export type ThemePref = 'auto' | 'light' | 'dark';
+const THEME_KEY = 'lunch-splitter:theme';
+
+export function themePref(): ThemePref {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Запоминает выбор на этом устройстве (на сервер не уходит) и сразу применяет. */
+export function setThemePref(pref: ThemePref): void {
+  try {
+    if (pref === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, pref);
+  } catch {
+    // без storage выбор действует до закрытия приложения
+  }
+  applyTheme(pref);
+}
+
+/** Какая тема сейчас на экране — для отзыва («Ilova: … · dark»). */
+export function currentTheme(): 'light' | 'dark' {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
 /**
- * Светлая или тёмная палитра (styles.css, `html[data-theme]`): внутри Telegram — по
- * теме клиента, в браузере — по настройке системы. Шапку и фон Telegram красим в
- * цвет фона приложения, чтобы не было полосы другого цвета.
+ * Светлая или тёмная палитра (styles.css, `html[data-theme]`): выбранная в
+ * настройках, иначе внутри Telegram — по теме клиента, в браузере — по настройке
+ * системы. Шапку и фон Telegram красим в цвет фона приложения, чтобы не было
+ * полосы другого цвета.
  */
-function applyTheme(): void {
+function applyTheme(pref: ThemePref = themePref()): void {
   const inTelegram = tg !== undefined && tg.platform !== 'unknown';
-  const dark = inTelegram
-    ? tg!.colorScheme === 'dark'
-    : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
+  const dark =
+    pref !== 'auto'
+      ? pref === 'dark'
+      : inTelegram
+        ? tg!.colorScheme === 'dark'
+        : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (!inTelegram || !bg) return;
