@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, BillDetails as Details } from '../api';
+import { Icon } from '../components/icons';
 import { CardNumber, CopyAmount, ScreenHeader, Spinner, StatusBadge, useToast } from '../components/ui';
 import { date, money } from '../format';
 import { useT } from '../i18n';
@@ -128,7 +129,7 @@ export function BillDetails({
             <div className="summary">
               <div className="hint small">
                 {date(bill.createdAt)} · {bill.groupTitle}
-                {bill.editedAt && ` · ✏️ ${t.bill.edited}`}
+                {bill.editedAt && ` · ${t.bill.edited}`}
               </div>
               <div className="row between" style={{ marginTop: 4 }}>
                 <div className="grow">
@@ -160,7 +161,7 @@ export function BillDetails({
                   <CardNumber number={bill.payerCardNumber} holder={bill.payerCardHolder} bank={bill.payerCardBank} />
                 )}
                 <button className="primary" style={{ marginTop: 10 }} disabled={busy} onClick={pay}>
-                  ⛔ {t.common.iPaid}
+                  {t.common.iPaid}
                 </button>
               </div>
             )}
@@ -168,7 +169,7 @@ export function BillDetails({
             {mine?.adjustment != null && (
               <div className="card">
                 <div className="row between">
-                  <span style={{ fontWeight: 600 }}>✏️ {t.bill.diffTitle}</span>
+                  <span style={{ fontWeight: 600 }}>{t.bill.diffTitle}</span>
                   <CopyAmount
                     amount={Math.abs(mine.adjustment)}
                     className={`amount big ${mine.adjustment > 0 ? 'debt' : 'paid'}`}
@@ -181,7 +182,8 @@ export function BillDetails({
                   <CardNumber number={bill.payerCardNumber} holder={bill.payerCardHolder} bank={bill.payerCardBank} />
                 )}
                 <button className="primary" style={{ marginTop: 10 }} disabled={busy} onClick={resolveDifference}>
-                  ✅ {t.bill.diffResolve}
+                  <Icon name="check" stroke={2.6} />
+                  {t.bill.diffResolve}
                 </button>
               </div>
             )}
@@ -215,6 +217,7 @@ export function BillDetails({
             {bill.hasReceiptImage && (
               <>
                 <button className="secondary" style={{ marginTop: 10 }} disabled={busy} onClick={toggleReceipt}>
+                  <Icon name="image" />
                   {receiptUrl ? t.bill.hideReceipt : t.bill.showReceipt}
                 </button>
                 {receiptUrl && (
@@ -260,11 +263,13 @@ export function BillDetails({
               <div className="row" style={{ marginTop: 16 }}>
                 {bill.canEdit && (
                   <button className="secondary grow" disabled={busy} onClick={() => onEdit(bill.billId, bill.groupId)}>
+                    <Icon name="edit" size={18} />
                     {t.bill.edit}
                   </button>
                 )}
                 {bill.canDelete && (
                   <button className="secondary grow danger" disabled={busy} onClick={remove}>
+                    <Icon name="trash" size={18} />
                     {t.bill.delete}
                   </button>
                 )}

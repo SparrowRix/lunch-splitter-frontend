@@ -14,6 +14,15 @@ export function card(digits: string): string {
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
+/** «Alisher Valiyev» → «AV», «Dilnoza» → «D», «@ali_v» → «A»: для кружка с инициалами. */
+export function initials(name: string): string {
+  const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return words
+    .slice(0, 2)
+    .map((w) => [...w][0]!.toUpperCase())
+    .join('');
+}
+
 export function date(iso: string): string {
   return new Intl.DateTimeFormat('ru-RU', {
     timeZone: 'Asia/Tashkent',

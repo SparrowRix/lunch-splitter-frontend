@@ -17,6 +17,9 @@ interface TelegramWebApp {
   enableClosingConfirmation?(): void;
   disableClosingConfirmation?(): void;
   openTelegramLink?(url: string): void;
+  onEvent?(event: 'themeChanged', handler: () => void): void;
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
 }
 
 declare global {
@@ -28,8 +31,36 @@ declare global {
 export const tg: TelegramWebApp | undefined = window.Telegram?.WebApp;
 
 export function initTelegram(): void {
+  applyTheme();
+  try {
+    tg?.onEvent?.('themeChanged', applyTheme);
+  } catch {
+    // старый клиент Telegram — тема просто не переключится на лету
+  }
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   tg?.ready();
   tg?.expand();
+}
+
+/**
+ * Светлая или тёмная палитра (styles.css, `html[data-theme]`): внутри Telegram — по
+ * теме клиента, в браузере — по настройке системы. Шапку и фон Telegram красим в
+ * цвет фона приложения, чтобы не было полосы другого цвета.
+ */
+function applyTheme(): void {
+  const inTelegram = tg !== undefined && tg.platform !== 'unknown';
+  const dark = inTelegram
+    ? tg!.colorScheme === 'dark'
+    : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (!inTelegram || !bg) return;
+  try {
+    if (tg!.isVersionAtLeast?.('6.1')) tg!.setBackgroundColor?.(bg);
+    if (tg!.isVersionAtLeast?.('6.9')) tg!.setHeaderColor?.(bg);
+  } catch {
+    // клиент не умеет менять цвета — останутся цвета Telegram
+  }
 }
 
 export function initData(): string {

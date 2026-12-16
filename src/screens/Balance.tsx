@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, MyDebt, OwedToMeBill } from '../api';
+import { Icon } from '../components/icons';
 import { CardNumber, CopyAmount, Empty, ScreenHeader, Spinner, StatusBadge, useToast } from '../components/ui';
 import { date, isMaskedCard, money } from '../format';
 import { useT } from '../i18n';
@@ -167,7 +168,7 @@ function MyDebts({
   };
 
   if (debts.length === 0) {
-    return <Empty icon="🎉">{t.balance.noDebts}</Empty>;
+    return <Empty icon="party">{t.balance.noDebts}</Empty>;
   }
 
   return (
@@ -176,7 +177,7 @@ function MyDebts({
         <div className="summary">
           <div className="hint small">{t.balance.totalDebt}</div>
           <div className="amount big debt">
-            {money(total)} {t.common.currency}
+            {money(total)} <span className="currency">{t.common.currency}</span>
           </div>
         </div>
       )}
@@ -228,7 +229,7 @@ function MyDebts({
                   </div>
                 )}
                 <button className="primary" style={{ marginTop: 10 }} disabled={busy !== null} onClick={() => settle(person)}>
-                  {net > 0 ? `⛔ ${t.balance.payAll}` : t.balance.closeMutual}
+                  {net > 0 ? t.balance.payAll : t.balance.closeMutual}
                 </button>
               </>
             )}
@@ -263,7 +264,7 @@ function MyDebts({
             </div>
           )}
           <button className="primary" style={{ marginTop: 10 }} disabled={busy === d.billId} onClick={() => markPaid(d)}>
-            ⛔ {t.common.iPaid}
+            {t.common.iPaid}
           </button>
         </div>
       ))}
@@ -273,7 +274,12 @@ function MyDebts({
         <div className="card muted tappable" key={d.billId} onClick={() => onOpenBill(d.billId)}>
           <div className="row between">
             <div className="grow">
-              <div className="ellipsis">✅ {d.payerName}</div>
+              <div className="ellipsis row" style={{ gap: 6 }}>
+                <span className="paid-text">
+                  <Icon name="check" size={16} stroke={2.6} />
+                </span>
+                {d.payerName}
+              </div>
               <div className="hint small">
                 {date(d.createdAt)} · {d.groupTitle}
               </div>
@@ -336,15 +342,15 @@ function OwedToMe({
   }
 
   if (bills.length === 0) {
-    return <Empty icon="🧾">{t.balance.noPaidBills}</Empty>;
+    return <Empty icon="receipt">{t.balance.noPaidBills}</Empty>;
   }
 
   return (
     <>
       <div className="summary">
         <div className="hint small">{t.balance.toBeReturned}</div>
-        <div className={`amount big${total > 0 ? ' debt' : ' paid'}`}>
-          {money(total)} {t.common.currency}
+        <div className={`amount big${total > 0 ? ' paid' : ''}`}>
+          {money(total)} <span className="currency">{t.common.currency}</span>
         </div>
         {mutual.map((m) => (
           <div className="hint small" key={m.id} style={{ marginTop: 6 }}>
@@ -365,7 +371,8 @@ function OwedToMe({
                   {t.balance.billLine(money(bill.totalAmount), paidCount, bill.debtors.length)}
                 </div>
               </div>
-              {bill.pendingAmount > 0 && <div className="amount debt">{money(bill.pendingAmount)}</div>}
+              {/* Мне вернут — зелёным, как на главной; красным — только мои долги. */}
+              {bill.pendingAmount > 0 && <div className="amount paid">+{money(bill.pendingAmount)}</div>}
             </div>
             <div style={{ marginTop: 6 }}>
               {bill.debtors.map((d) => (
@@ -375,7 +382,7 @@ function OwedToMe({
                       {d.name} {d.isGuest && <span className="badge guest">{t.common.guest}</span>}
                     </div>
                     <div className="small">
-                      <span className={`amount ${d.status === 'PAID' ? 'paid' : 'debt'}`}>{money(d.amountDue)}</span>{' '}
+                      <span className={`amount${d.status === 'PAID' ? ' paid' : ''}`}>{money(d.amountDue)}</span>{' '}
                       <StatusBadge status={d.status} />
                     </div>
                   </div>

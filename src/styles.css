@@ -1,23 +1,71 @@
 /*
- * Цвета берутся из темы Telegram (--tg-theme-*, их выставляет telegram-web-app.js),
- * поэтому приложение само подстраивается под светлую и тёмную тему клиента.
- * Запасные значения — для открытия в обычном браузере.
+ * Дизайн «A · Balans»: своя палитра в двух вариантах — светлая и тёмная. Какой
+ * включить, решает telegram.ts (`html[data-theme]`) по теме клиента Telegram или,
+ * в браузере, по настройке системы. Контраст текста — не ниже 4.5:1.
  */
-:root {
-  --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
-  --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
-  --text: var(--tg-theme-text-color, #1c1c1e);
-  --hint: var(--tg-theme-hint-color, #8e8e93);
-  --link: var(--tg-theme-link-color, #2481cc);
-  --accent: var(--tg-theme-button-color, #2481cc);
-  --accent-text: var(--tg-theme-button-text-color, #ffffff);
-  --section-header: var(--tg-theme-section-header-text-color, var(--hint));
-  --danger: var(--tg-theme-destructive-text-color, #e5484d);
-  --success: #2f9e6b;
-  --line: color-mix(in srgb, var(--hint) 22%, transparent);
-  --soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --radius: 14px;
-  color-scheme: light dark;
+:root,
+html[data-theme='light'] {
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --text: #14161a;
+  --hint: #5b6470;
+  --line: #eceef1;
+  --border: #d5d9df;
+  --chip: #eceef1;
+  --chip-text: #3d4550;
+  --seg: #e4e7eb;
+  --accent: #1d4ed8;
+  --accent-text: #ffffff;
+  --link: #1d4ed8;
+  --soft: #e8eefc;
+  --danger: #b93a1e;
+  --danger-soft: #fdede8;
+  --danger-border: #f0c4b8;
+  --success: #0b6e4f;
+  --success-soft: #e7f5ee;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dc;
+  /* Тёмная карточка с главной суммой экрана. */
+  --hero: #14161a;
+  --hero-border: #14161a;
+  --hero-text: #ffffff;
+  --hero-hint: #b4bbc5;
+  --hero-tile: #24282f;
+  --hero-debt: #ffb29e;
+  --hero-paid: #8fe3c0;
+  --radius: 20px;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --bg: #0f1115;
+  --card: #181b21;
+  --text: #f2f4f7;
+  --hint: #a3abb8;
+  --line: #262a33;
+  --border: #2b303a;
+  --chip: #262a33;
+  --chip-text: #c9cfd9;
+  --seg: #22262e;
+  --accent: #2f5fe8;
+  --accent-text: #ffffff;
+  --link: #8fb0ff;
+  --soft: #1b2540;
+  --danger: #ff9e85;
+  --danger-soft: #3d211a;
+  --danger-border: #5a3127;
+  --success: #7fe0b8;
+  --success-soft: #16352b;
+  --warning: #f5c56b;
+  --warning-soft: #3a2f17;
+  --hero: #1b2540;
+  --hero-border: #2c3a60;
+  --hero-text: #ffffff;
+  --hero-hint: #b8c2db;
+  --hero-tile: #111a30;
+  --hero-debt: #ff9e85;
+  --hero-paid: #7fe0b8;
+  color-scheme: dark;
 }
 
 * {
@@ -42,20 +90,29 @@ body {
 }
 
 .page {
-  padding: 12px 16px 104px;
+  padding: 8px 20px 112px;
 }
 
+/* Ikonlar (components/icons.tsx) — tusi matn rangidan. */
+.icon-svg {
+  flex: none;
+  display: block;
+}
+
+/* Шапка экрана: круглая кнопка «назад», заголовок слева. */
 .topbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px 4px;
+  gap: 12px;
+  padding: 16px 20px 8px;
+  min-height: 72px;
 }
 
 .topbar h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 26px;
   flex: 1;
   min-width: 0;
 }
@@ -64,26 +121,43 @@ body {
   max-width: 55%;
 }
 
-.back {
-  border: 0;
-  background: none;
-  color: var(--link);
-  font-size: 16px;
-  padding: 6px 0;
+button.round {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
+}
+
+button.round:active {
+  opacity: 0.7;
+}
+
+.step-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hint);
+  white-space: nowrap;
 }
 
 .steps {
   display: flex;
   gap: 6px;
-  padding: 4px 16px 0;
+  padding: 0 20px 4px;
 }
 
 .steps span {
   flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
 }
 
 .steps span.on {
@@ -91,19 +165,24 @@ body {
 }
 
 h2 {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--section-header);
-  margin: 22px 4px 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 24px 2px 10px;
+  line-height: 24px;
 }
 
 .card {
   background: var(--card);
   border-radius: var(--radius);
-  padding: 14px;
-  margin-bottom: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+html[data-theme='dark'] .card,
+html[data-theme='dark'] button.tile,
+html[data-theme='dark'] button.shortcut {
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .card.muted {
@@ -141,10 +220,10 @@ h2 {
 }
 
 .amount.big {
-  font-size: 24px;
+  font-size: 22px;
 }
 
-/* Долг — красным, оплаченное — зелёным. */
+/* Долг — красноватым, возврат — зелёным; в тёмной теме оттенки светлее. */
 .amount.debt {
   color: var(--danger);
 }
@@ -161,11 +240,12 @@ button.copy-amount {
   color: inherit;
   font-family: inherit;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-button.copy-amount .copy-icon {
-  font-size: 0.6em;
-  vertical-align: middle;
+button.copy-amount .icon-svg {
   opacity: 0.7;
 }
 
@@ -175,48 +255,86 @@ button.copy-amount .copy-icon {
   white-space: nowrap;
 }
 
+/* Переключатель «Hafta / Oy / Yil» — сегменты на сером фоне. */
 .tabs {
   display: flex;
-  background: var(--card);
-  border-radius: 12px;
-  padding: 3px;
-  margin: 10px 0 4px;
+  gap: 4px;
+  background: var(--seg);
+  border-radius: 14px;
+  padding: 4px;
+  margin: 4px 0 12px;
 }
 
 .tabs button {
   flex: 1;
   border: 0;
-  border-radius: 9px;
-  padding: 9px 6px;
+  border-radius: 11px;
+  height: 40px;
+  padding: 0 6px;
   background: transparent;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 500;
+  color: var(--chip-text);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .tabs button.on {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
+/* Главная сумма экрана — тёмная карточка. */
 .summary {
-  background: var(--soft);
-  border-radius: var(--radius);
-  padding: 14px;
-  margin: 10px 0;
+  background: var(--hero);
+  color: var(--hero-text);
+  border: 1px solid var(--hero-border);
+  border-radius: 24px;
+  padding: 18px 20px;
+  margin: 4px 0 12px;
+}
+
+.summary .hint {
+  color: var(--hero-hint);
+}
+
+.summary .amount.big {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.5px;
+}
+
+.summary .amount.debt {
+  color: var(--hero-debt);
+}
+
+.summary .amount.paid {
+  color: var(--hero-paid);
+}
+
+.summary .currency {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--hero-hint);
 }
 
 button.primary,
 button.secondary,
 button.ghost {
   border: 0;
-  border-radius: 12px;
-  padding: 13px 16px;
-  font-size: 16px;
-  font-weight: 600;
+  border-radius: 14px;
+  min-height: 48px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 button.primary {
@@ -225,23 +343,32 @@ button.primary {
 }
 
 button.secondary {
-  background: var(--soft);
-  color: var(--accent);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 600;
+}
+
+.card button.secondary,
+.cardnum button.secondary {
+  background: var(--card);
 }
 
 button.ghost {
   background: transparent;
   color: var(--link);
+  min-height: 44px;
   padding: 8px;
   width: auto;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 button.small {
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 8px 14px;
   font-size: 14px;
   width: auto;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 button:disabled {
@@ -254,32 +381,50 @@ button:disabled {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
 
 .bottom > div {
-  max-width: 608px;
+  max-width: 600px;
   margin: 0 auto;
   display: flex;
   gap: 10px;
 }
 
+/* Главная кнопка внизу («Yangi chek», «Davom etish»). */
+.bottom button.primary {
+  min-height: 56px;
+  border-radius: 18px;
+  font-size: 16px;
+}
+
 input,
 select {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 11px 14px;
   font-size: 16px;
+  font-family: inherit;
   background: var(--bg);
   color: var(--text);
   outline: none;
 }
 
+input::placeholder {
+  color: var(--hint);
+}
+
 input:focus,
 select:focus {
   border-color: var(--accent);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
 }
 
 input.price {
@@ -302,73 +447,105 @@ label.field > span {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .chip {
-  border: 1px solid var(--line);
-  background: transparent;
+  border: 1px solid var(--border);
+  background: var(--card);
   color: var(--text);
   border-radius: 999px;
-  padding: 7px 12px;
+  min-height: 40px;
+  padding: 8px 14px;
   font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
 }
 
 .chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 
 .badge {
   display: inline-block;
-  border-radius: 999px;
-  padding: 2px 8px;
+  border-radius: 8px;
+  padding: 3px 8px;
   font-size: 12px;
   font-weight: 600;
+  vertical-align: middle;
 }
 
 .badge.paid {
-  background: color-mix(in srgb, var(--success) 16%, transparent);
+  background: var(--success-soft);
   color: var(--success);
 }
 
 .badge.pending {
-  background: color-mix(in srgb, #f59f00 18%, transparent);
-  color: #c77700;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .badge.guest {
-  background: var(--line);
-  color: var(--hint);
+  background: var(--chip);
+  color: var(--chip-text);
 }
 
 .badge.primary {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
+  background: var(--chip);
+  color: var(--chip-text);
 }
 
-/* «Mening kartalarim» */
+/* «Mening kartalarim»: основная карта — тёмная, как банковская. */
 .card.primary-card {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--hero);
+  color: var(--hero-text);
+  box-shadow: inset 0 0 0 1px var(--hero-border);
+}
+
+.card.primary-card .hint {
+  color: var(--hero-hint);
+}
+
+.card.primary-card .badge.primary {
+  background: var(--hero-paid);
+  color: #14161a;
+}
+
+.card.primary-card button.secondary {
+  background: var(--hero-tile);
+  color: var(--hero-text);
+  box-shadow: none;
+}
+
+.card.primary-card button.ghost.danger {
+  color: var(--hero-debt);
 }
 
 code.cardno {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 18px;
-  letter-spacing: 0.02em;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
 }
 
 button.danger {
-  color: var(--danger, #e5484d);
+  color: var(--danger);
+}
+
+button.secondary.danger {
+  box-shadow: inset 0 0 0 1px var(--danger-border);
 }
 
 .check {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 2px;
+  min-height: 52px;
+  padding: 8px 2px;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
@@ -385,7 +562,7 @@ button.danger {
 }
 
 .list-row {
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -396,43 +573,54 @@ button.danger {
 .cardnum {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   background: var(--bg);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-top: 10px;
+  border-radius: 14px;
+  padding: 6px 6px 6px 14px;
+  min-height: 56px;
+  margin-top: 12px;
 }
 
 .cardnum code {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 17px;
-  letter-spacing: 0.02em;
-  flex: 1;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardnum button.round {
+  border: 0;
 }
 
 .notice {
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 12px 14px;
   margin: 10px 0;
   font-size: 14px;
-  background: color-mix(in srgb, #f59f00 14%, transparent);
+  background: var(--warning-soft);
+  color: var(--text);
 }
 
 .notice.error {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
 label.scan {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
   text-align: center;
-  border: 1.5px dashed var(--accent);
-  border-radius: 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
   padding: 14px;
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
   cursor: pointer;
-  background: var(--soft);
+  background: var(--card);
 }
 
 /* Пока читается чек — экран закрыт полупрозрачным слоем, нажатия не проходят. */
@@ -450,7 +638,7 @@ label.scan {
 
 .scan-box {
   background: var(--card);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 20px 28px;
   text-align: center;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
@@ -471,20 +659,27 @@ label.scan.busy {
   padding: 36px 20px;
 }
 
-.empty .icon {
-  font-size: 40px;
-  margin-bottom: 8px;
+.empty .empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  margin: 0 auto 12px;
+  background: var(--card);
+  color: var(--hint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 90px;
+  bottom: 96px;
   transform: translateX(-50%);
-  background: color-mix(in srgb, var(--text) 88%, transparent);
+  background: var(--text);
   color: var(--bg);
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 14px;
   z-index: 10;
   max-width: calc(100% - 32px);
@@ -498,7 +693,7 @@ table.split {
 }
 
 table.split td {
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -511,12 +706,13 @@ table.split td.num {
   text-align: right;
   white-space: nowrap;
   padding-left: 10px;
+  font-weight: 600;
 }
 
 .spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid var(--line);
+  border: 3px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -529,75 +725,202 @@ table.split td.num {
   }
 }
 
-/* Главная (B1): приветствие, группа, плитки 2×2, «So‘nggi cheklar». */
-.home-top h1 {
-  font-size: 22px;
+/* ---------- Главная (A · Balans) ---------- */
+
+.home-top {
+  gap: 12px;
 }
 
-/* Вход в настройки (языки) — значок в шапке главной. */
-.settings-btn {
+.avatar {
   flex: none;
-  border: 0;
-  background: var(--card);
-  border-radius: 999px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.group-pill {
-  max-width: 45%;
-  background: var(--card);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 13px;
-  color: var(--hint);
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-button.tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-height: 112px;
-  border: 0;
-  border-radius: var(--radius);
-  padding: 14px;
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-button.tile:active,
-button.bill-row:active,
-.tappable:active {
-  opacity: 0.7;
-}
-
-.tile-icon {
-  font-size: 22px;
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.tile-title {
+  align-items: center;
+  justify-content: center;
   font-size: 15px;
   font-weight: 600;
 }
 
-button.tile .amount {
+.home-hello {
+  font-size: 13px;
+  color: var(--hint);
+  line-height: 16px;
+}
+
+.home-name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+/* Группа: «пилюля» с названием; если групп несколько — внутри select. */
+.group-pill {
+  position: relative;
+  flex: none;
+  max-width: 38%;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.group-pill select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.balance-hero {
+  background: var(--hero);
+  color: var(--hero-text);
+  border: 1px solid var(--hero-border);
+  border-radius: 24px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.balance-label {
+  font-size: 13px;
+  color: var(--hero-hint);
+  line-height: 18px;
+}
+
+.balance-total {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 42px;
+  letter-spacing: -0.5px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.balance-total .currency {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--hero-hint);
+}
+
+.balance-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+button.balance-tile {
+  text-align: left;
+  background: var(--hero-tile);
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  min-height: 80px;
+  color: var(--hero-text);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+button.balance-tile:active {
+  opacity: 0.75;
+}
+
+.balance-tile-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--hero-hint);
+}
+
+.balance-tile-amount {
   font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-tile-amount.debt {
+  color: var(--hero-debt);
+}
+
+.balance-tile-amount.paid {
+  color: var(--hero-paid);
+}
+
+.balance-tile-hint {
+  font-size: 12px;
+  color: var(--hero-hint);
+  line-height: 16px;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+button.shortcut {
+  background: var(--card);
+  border: 0;
+  border-radius: 16px;
+  min-height: 76px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shortcut-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hint);
+  margin-top: -4px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24px 2px 10px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+button.tile:active,
+button.bill-row:active,
+button.shortcut:active,
+.tappable:active {
+  opacity: 0.7;
 }
 
 .card.list {
@@ -608,8 +931,9 @@ button.tile .amount {
 button.bill-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
+  min-height: 64px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -623,9 +947,35 @@ button.bill-row:last-child {
   border-bottom: 0;
 }
 
-.chevron {
-  color: var(--hint);
-  font-size: 20px;
+/* Квадратик с инициалами плательщика: зелёный — мне должны, красный — должен я. */
+.bill-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--chip);
+  color: var(--chip-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bill-avatar.plus {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.bill-avatar.minus {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.bill-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .amount.small {
@@ -645,7 +995,7 @@ button.bill-row:last-child {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
 }
 
 .stat-grid .card {
@@ -685,8 +1035,8 @@ button.bill-row:last-child {
 .bar {
   width: 100%;
   max-width: 34px;
-  min-height: 2px;
-  border-radius: 6px 6px 2px 2px;
+  min-height: 3px;
+  border-radius: 8px;
   background: var(--accent);
 }
 
@@ -700,14 +1050,15 @@ button.bill-row:last-child {
 .bar-label {
   font-size: 12px;
   color: var(--hint);
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 /* Как делится позиция: Teng / Dona bo‘yicha / Ulush */
 .segmented {
   display: flex;
-  background: var(--bg);
-  border-radius: 10px;
+  gap: 4px;
+  background: var(--seg);
+  border-radius: 12px;
   padding: 3px;
   margin-top: 12px;
 }
@@ -715,19 +1066,22 @@ button.bill-row:last-child {
 .segmented button {
   flex: 1;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
+  min-height: 38px;
   padding: 7px 4px;
   background: transparent;
-  color: var(--hint);
+  color: var(--chip-text);
   font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
 }
 
 .segmented button.on {
   background: var(--card);
   color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 0 0 1px var(--line);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .part-row {
@@ -747,13 +1101,13 @@ button.bill-row:last-child {
 }
 
 button.step-btn {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   flex: none;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;

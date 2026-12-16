@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
-import { Spinner, useToast } from '../components/ui';
+import { Icon } from '../components/icons';
+import { ScreenHeader, Spinner, useToast } from '../components/ui';
 import { card as formatCard, groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { useT } from '../i18n';
 import { prepareReceiptImage } from '../image';
@@ -570,15 +571,11 @@ export function NewBill({
 
   return (
     <>
-      <div className="topbar">
-        <button className="back" onClick={goBack} disabled={scanning}>
-          ‹ {step === 0 ? t.common.cancel : t.common.back}
-        </button>
-        <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
-          {t.newBill.steps[step]}
-        </h1>
-        <span style={{ width: 56 }} />
-      </div>
+      <ScreenHeader title={t.newBill.steps[step]} onBack={goBack} close={step === 0} disabled={scanning}>
+        <span className="step-count">
+          {step + 1} / {t.newBill.steps.length}
+        </span>
+      </ScreenHeader>
       <div className="steps">
         {t.newBill.steps.map((title, i) => (
           <span key={title} className={i <= step ? 'on' : ''} />
@@ -680,6 +677,7 @@ export function NewBill({
                       if (file) void scanReceipt(file);
                     }}
                   />
+                  <Icon name="camera" size={22} />
                   {scanning ? t.newBill.scanning : t.newBill.scan}
                 </label>
                 <div className="hint small" style={{ marginTop: 8 }}>

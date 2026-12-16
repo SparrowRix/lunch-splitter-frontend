@@ -35,10 +35,12 @@ pnpm build       # tsc + vite build → dist/
 - `App.tsx` — загрузка `/api/me`, выбор группы (startapp → запомненная → первая),
   стек экранов (`push`/`back`: «‹ Orqaga» возвращает туда, откуда открыли) и одна
   кнопка «＋ Yangi chek» внизу главной.
-- `screens/Home.tsx` — главная (вариант B1): «Salom, имя», группа, плитки 2×2
-  «Qarzlarim» (сумма красным), «Menga qarz» (зелёным), «Statistika», «Kartalarim»
-  (•••• последние 4 цифры основной карты) и «So‘nggi cheklar» группы
-  (дата · итог, плательщик, вернули N/M, моя доля красным/зелёным).
+- `screens/Home.tsx` — главная (дизайн «A · Balans»): кружок с инициалами, «Salom, имя»,
+  группа («пилюля», при нескольких группах внутри select), круглая кнопка настроек;
+  тёмная карточка «Umumiy balans» (мне должны − я должен) с двумя плитками «Qarzlarim» и
+  «Menga qarz»; три кнопки «Statistika», «Kartalarim» (•••• 4 цифры основной карты),
+  «Cheklar»; «So‘nggi cheklar» (квадратик с инициалами плательщика: зелёный — мне ещё
+  должны, красный — должен я).
 - `screens/Bills.tsx` — «Cheklar»: все чеки группы с моим участием (ел, платил или внёс
   сам), чипы-фильтр Hammasi / Yopilmagan / Yopilgan / Men to‘lagan, подгрузка по 20
   («Yana ko‘rsatish»). На главной — 5 последних таких чеков и ссылка «Hammasi ›».
@@ -59,7 +61,10 @@ pnpm build       # tsc + vite build → dist/
   O‘rtacha tushlik, Tushliklar, Siz to‘lagan N marta, столбцы по дням/неделям/месяцам,
   «Sevimli taomlar», «Ko‘p to‘laydiganlar».
 - `components/ui.tsx` — Spinner, Empty, StatusBadge, toast, CopyAmount, CardNumber,
-  ScreenHeader (шапка вложенного экрана).
+  ScreenHeader (шапка вложенного экрана: круглая кнопка «назад» или крестик, заголовок
+  слева, справа — `children`).
+- `components/icons.tsx` — линейные SVG-иконки (`<Icon name="card" />`) вместо эмодзи;
+  эмодзи в интерфейсе и в подписях кнопок не используем.
 - `screens/NewBill.tsx` — мастер чека в 4 шага: участники и гости → блюда и кто что
   ел (+ «📷 Chekni skanerlash») (там же процент обслуживания и «Итого» из чека) → плательщик и карта →
   предпросмотр с сервера и подтверждение. `clientRequestId` один на заполнение формы.
@@ -93,8 +98,11 @@ pnpm build       # tsc + vite build → dist/
 - `telegram.ts` — обёртка SDK: `confirmAction` (нативное окно только внутри клиента
   Telegram, `platform !== 'unknown'`), haptic, копирование.
 - `image.ts` — сжатие фото чека до 1568 px JPEG перед отправкой.
-- `styles.css` — цвета из `--tg-theme-*` (светлая/тёмная тема Telegram), запасные
-  значения для браузера.
+- `styles.css` — своя палитра «A · Balans» в двух вариантах: `html[data-theme='light']`
+  и `[data-theme='dark']`. Тему выбирает `telegram.ts` (`applyTheme`): в Telegram — по
+  `colorScheme` клиента (и при `themeChanged`), в браузере — по `prefers-color-scheme`;
+  шапка и фон Telegram красятся в `--bg`. Главная сумма экрана — тёмная карточка
+  (`.summary`, `.balance-hero`; цвета `--hero-*`). Долг — `--danger`, мне вернут — `--success`.
 
 ## Решения
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, Me } from './api';
-import { Spinner } from './components/ui';
+import { Icon } from './components/icons';
+import { Empty, Spinner } from './components/ui';
 import { Lang, useLang, useT } from './i18n';
 import { Balance } from './screens/Balance';
 import { BillDetails } from './screens/BillDetails';
@@ -96,10 +97,9 @@ export function App() {
   if (error) {
     return (
       <div className="page">
-        <div className="empty">
-          <div className="icon">🍽</div>
+        <Empty icon="receipt">
           {error === 'no-telegram' ? t.app.openFromTelegram : error === 'offline' ? t.common.connectionError : error}
-        </div>
+        </Empty>
       </div>
     );
   }
@@ -187,6 +187,7 @@ export function App() {
       <div className="bottom">
         <div>
           <button className="primary" disabled={!groupId} onClick={() => push({ name: 'new' })}>
+            <Icon name="plus" stroke={2.6} />
             {t.app.newBill}
           </button>
         </div>

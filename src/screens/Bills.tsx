@@ -71,7 +71,7 @@ export function Bills({
         </div>
         {error && <div className="notice error">{error}</div>}
         {!bills && !error && <Spinner />}
-        {bills && bills.length === 0 && <Empty icon="🧾">{filter === 'all' ? t.home.noBills : t.bills.nothingFound}</Empty>}
+        {bills && bills.length === 0 && <Empty icon="receipt">{filter === 'all' ? t.home.noBills : t.bills.nothingFound}</Empty>}
         {bills && bills.length > 0 && (
           <div className="card list">
             {bills.map((b) => (

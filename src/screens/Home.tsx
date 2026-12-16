@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
 import { BillRow } from '../components/BillRow';
+import { Icon } from '../components/icons';
 import { Empty, Spinner } from '../components/ui';
-import { money } from '../format';
+import { initials, money } from '../format';
 import { useT } from '../i18n';
 
 export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills';
@@ -11,9 +12,10 @@ export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bi
 const RECENT_ON_HOME = 5;
 
 /**
- * Главная (вариант B1): приветствие, выбор группы, плитки 2×2 — «Qarzlarim»,
- * «Menga qarz», «Statistika», «Kartalarim» — и «So‘nggi cheklar» группы.
- * «＋ Yangi chek» — одна кнопка внизу, её рисует App.
+ * Главная (вариант A · Balans): приветствие, группа и настройки; тёмная карточка с
+ * общим балансом (мне должны − я должен) и двумя суммами — «Qarzlarim» и «Menga
+ * qarz»; три кнопки «Statistika», «Kartalarim», «Cheklar»; «So‘nggi cheklar» группы.
+ * «Yangi chek» — одна кнопка внизу, её рисует App.
  */
 export function Home({
   me,
@@ -60,74 +62,110 @@ export function Home({
   const owedPeople = new Set(
     owedBills.flatMap((b) => b.debtors.filter((d) => d.status === 'PENDING').map((d) => d.userId)),
   ).size;
+  const balance = owedToMe - iOwe;
   const card = me.user.card;
+  const group = me.groups.find((g) => g.id === groupId);
 
   return (
     <>
       <div className="topbar home-top">
-        <div className="grow">
-          <div className="hint small">{t.home.hello}</div>
-          <h1 className="ellipsis">{me.user.fullName}</h1>
+        <div className="avatar" aria-hidden="true">
+          {initials(me.user.fullName)}
         </div>
-        {me.groups.length > 1 && (
-          <select aria-label={t.home.group} value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
-            {me.groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.title}
-              </option>
-            ))}
-          </select>
+        <div className="grow">
+          <div className="home-hello">{t.home.hello}</div>
+          <div className="home-name ellipsis">{me.user.fullName}</div>
+        </div>
+        {group && (
+          <div className="group-pill">
+            <span className="ellipsis">{group.title}</span>
+            {me.groups.length > 1 && (
+              <>
+                <Icon name="chevronDown" size={14} stroke={2.4} />
+                <select aria-label={t.home.group} value={groupId ?? ''} onChange={(e) => onGroupChange(e.target.value)}>
+                  {me.groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.title}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
         )}
-        {me.groups.length === 1 && <span className="group-pill ellipsis">{me.groups[0].title}</span>}
-        {/* Язык приложения и язык таблицы в группе — в настройках. */}
-        <button className="settings-btn" aria-label={t.settings.title} title={t.settings.title} onClick={() => onOpen('settings')}>
-          ⚙️
+        {/* Язык приложения, язык таблицы в группе и тема для чеков — в настройках. */}
+        <button className="round" aria-label={t.settings.title} title={t.settings.title} onClick={() => onOpen('settings')}>
+          <Icon name="settings" />
         </button>
       </div>
 
       <div className="page">
         {error && <div className="notice error">{error}</div>}
 
-        <div className="tiles">
-          <button className="tile" onClick={() => onOpen('debts')}>
-            <span className="tile-icon">💸</span>
-            <span className="tile-title">{t.home.myDebts}</span>
-            {debts ? (
-              <span className={`amount ${iOwe > 0 ? 'debt' : 'paid'}`}>{money(iOwe)}</span>
-            ) : (
-              <span className="hint">…</span>
+        <div className="balance-hero">
+          <div>
+            <div className="balance-label">{t.home.balance}</div>
+            <div className="balance-total">
+              {debts ? `${balance > 0 ? '+' : balance < 0 ? '−' : ''}${money(Math.abs(balance))}` : '…'}{' '}
+              <span className="currency">{t.common.currency}</span>
+            </div>
+            {debts && (
+              <div className="balance-label">
+                {balance > 0 ? t.home.balanceUp : balance < 0 ? t.home.balanceDown : t.home.balanceEven}
+              </div>
             )}
-            <span className="hint small">{pending.length ? t.home.billsCount(pending.length) : t.home.noDebt}</span>
+          </div>
+          <div className="balance-tiles">
+            <button className="balance-tile" onClick={() => onOpen('debts')}>
+              <span className="balance-tile-title">
+                <span style={{ color: 'var(--hero-debt)' }}>
+                  <Icon name="out" size={14} stroke={2.6} />
+                </span>
+                {t.home.myDebts}
+              </span>
+              <span className={`balance-tile-amount${iOwe > 0 ? ' debt' : ''}`}>{debts ? money(iOwe) : '…'}</span>
+              <span className="balance-tile-hint">{pending.length ? t.home.billsCount(pending.length) : t.home.noDebt}</span>
+            </button>
+            <button className="balance-tile" onClick={() => onOpen('owed')}>
+              <span className="balance-tile-title">
+                <span style={{ color: 'var(--hero-paid)' }}>
+                  <Icon name="in" size={14} stroke={2.6} />
+                </span>
+                {t.home.owedToMe}
+              </span>
+              <span className={`balance-tile-amount${owedToMe > 0 ? ' paid' : ''}`}>{debts ? money(owedToMe) : '…'}</span>
+              <span className="balance-tile-hint">{owedPeople ? t.home.peopleCount(owedPeople) : t.home.allReturned}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="shortcuts">
+          <button className="shortcut" onClick={() => onOpen('stats')} disabled={!groupId}>
+            <Icon name="chart" size={22} />
+            {t.home.stats}
           </button>
-          <button className="tile" onClick={() => onOpen('owed')}>
-            <span className="tile-icon">🤝</span>
-            <span className="tile-title">{t.home.owedToMe}</span>
-            {debts ? <span className="amount paid">{money(owedToMe)}</span> : <span className="hint">…</span>}
-            <span className="hint small">{owedPeople ? t.home.peopleCount(owedPeople) : t.home.allReturned}</span>
+          <button className="shortcut" onClick={() => onOpen('cards')}>
+            <Icon name="card" size={22} />
+            {t.home.cards}
+            <span className="shortcut-hint">{card ? `•••• ${card.number.slice(-4)}` : t.home.addCard}</span>
           </button>
-          <button className="tile" onClick={() => onOpen('stats')} disabled={!groupId}>
-            <span className="tile-icon">📊</span>
-            <span className="tile-title">{t.home.stats}</span>
-            <span className="hint small">{t.home.statsHint}</span>
-          </button>
-          <button className="tile" onClick={() => onOpen('cards')}>
-            <span className="tile-icon">💳</span>
-            <span className="tile-title">{t.home.cards}</span>
-            <span className="hint small">{card ? `•••• ${card.number.slice(-4)}` : t.home.addCard}</span>
+          <button className="shortcut" onClick={() => onOpen('bills')} disabled={!groupId}>
+            <Icon name="receipt" size={22} />
+            {t.bills.title}
           </button>
         </div>
 
-        <div className="row between">
+        <div className="section-head">
           <h2>{t.home.recentBills}</h2>
           {groupId && bills && bills.length > 0 && (
             <button className="ghost small" onClick={() => onOpen('bills')}>
-              {t.home.allBills} ›
+              {t.home.allBills}
             </button>
           )}
         </div>
-        {!groupId && <Empty icon="👥">{t.home.openFromGroupToSee}</Empty>}
+        {!groupId && <Empty icon="people">{t.home.openFromGroupToSee}</Empty>}
         {groupId && !bills && !error && <Spinner />}
-        {bills && bills.length === 0 && <Empty icon="🧾">{t.home.noBills}</Empty>}
+        {bills && bills.length === 0 && <Empty icon="receipt">{t.home.noBills}</Empty>}
         {bills && bills.length > 0 && (
           <div className="card list">
             {bills.map((b) => (

@@ -68,14 +68,14 @@ export function Stats({ groupId, onClose }: { groupId: string; onClose: () => vo
         {error && <div className="notice error">{error}</div>}
         {!stats && !error && <Spinner />}
         {stats && stats.lunches === 0 && stats.topPayers.length === 0 && (
-          <Empty icon="📊">{t.stats.empty}</Empty>
+          <Empty icon="chart">{t.stats.empty}</Empty>
         )}
         {stats && (stats.lunches > 0 || stats.topPayers.length > 0) && (
           <>
             <div className="summary">
               <div className="hint small">{t.stats.spent}</div>
               <div className="amount big">
-                {money(stats.spent)} {t.common.currency}
+                {money(stats.spent)} <span className="currency">{t.common.currency}</span>
               </div>
             </div>
             <div className="stat-grid">

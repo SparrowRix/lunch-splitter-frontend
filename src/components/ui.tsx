@@ -2,16 +2,19 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, u
 import { card as formatCard, isMaskedCard, money as formatMoney } from '../format';
 import { useT } from '../i18n';
 import { copyText, haptic } from '../telegram';
+import { Icon, IconName } from './icons';
 
 export function Spinner() {
   const t = useT();
   return <div className="spinner" aria-label={t.common.loading} />;
 }
 
-export function Empty({ icon, children }: { icon: string; children: ReactNode }) {
+export function Empty({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <div className="empty">
-      <div className="icon">{icon}</div>
+      <div className="empty-icon">
+        <Icon name={icon} size={28} />
+      </div>
       {children}
     </div>
   );
@@ -68,7 +71,7 @@ export function CopyAmount({ amount, className = 'amount big' }: { amount: numbe
         toast(ok ? t.common.amountCopied : t.common.copyFailed);
       }}
     >
-      {formatMoney(amount)} <span className="copy-icon">📋</span>
+      {formatMoney(amount)} <Icon name="copy" size={16} />
     </button>
   );
 }
@@ -80,6 +83,7 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
   const caption = [holder, bank].filter(Boolean).join(' · ');
   return (
     <div className="cardnum">
+      <Icon name="card" />
       <div className="grow">
         <code>{formatCard(number)}</code>
         {caption && <div className="hint small">{caption}</div>}
@@ -87,32 +91,47 @@ export function CardNumber({ number, holder, bank }: { number: string; holder?: 
       {/* Замаскированный номер копировать незачем: по нему не перевести. */}
       {!isMaskedCard(number) && (
         <button
-          className="secondary small"
+          className="round"
+          aria-label={t.common.copyCard}
+          title={t.common.copyCard}
           onClick={async () => {
             const ok = await copyText(number);
             haptic(ok ? 'success' : 'error');
             toast(ok ? t.common.cardCopied : t.common.copyFailed);
           }}
         >
-          {t.common.copy}
+          <Icon name="copy" size={18} />
         </button>
       )}
     </div>
   );
 }
 
-/** Шапка вложенного экрана: «‹ Orqaga» и заголовок по центру. */
-export function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) {
+/** Шапка вложенного экрана: круглая кнопка «назад» (или «закрыть») и заголовок. */
+export function ScreenHeader({
+  title,
+  onBack,
+  close = false,
+  disabled = false,
+  children,
+}: {
+  title: string;
+  onBack: () => void;
+  /** Крестик вместо стрелки — выход из мастера без сохранения. */
+  close?: boolean;
+  disabled?: boolean;
+  /** Что-то справа: счётчик шагов, кнопка. */
+  children?: ReactNode;
+}) {
   const t = useT();
+  const label = close ? t.common.cancel : t.common.back;
   return (
     <div className="topbar">
-      <button className="back" onClick={onBack}>
-        ‹ {t.common.back}
+      <button className="round" aria-label={label} title={label} onClick={onBack} disabled={disabled}>
+        <Icon name={close ? 'close' : 'back'} size={close ? 18 : 20} stroke={2.4} />
       </button>
-      <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
-        {title}
-      </h1>
-      <span style={{ width: 56 }} />
+      <h1 className="ellipsis">{title}</h1>
+      {children}
     </div>
   );
 }

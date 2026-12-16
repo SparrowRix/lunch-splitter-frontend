@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, SavedCard } from '../api';
-import { Empty, Spinner, useToast } from '../components/ui';
+import { Empty, ScreenHeader, Spinner, useToast } from '../components/ui';
 import { card as formatCard, groupCardInput } from '../format';
 import { useT } from '../i18n';
 import { confirmAction, copyText, haptic } from '../telegram';
@@ -73,20 +73,12 @@ export function Cards({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="topbar">
-        <button className="back" onClick={onClose}>
-          ‹ {t.common.back}
-        </button>
-        <h1 className="ellipsis" style={{ fontSize: 18, textAlign: 'center' }}>
-          {t.cards.title}
-        </h1>
-        <span style={{ width: 56 }} />
-      </div>
+      <ScreenHeader title={t.cards.title} onBack={onClose} />
       <div className="page">
         {error && <div className="notice error">{error}</div>}
         {!cards && !error && <Spinner />}
         {cards && cards.length === 0 && (
-          <Empty icon="💳">{t.cards.empty}</Empty>
+          <Empty icon="card">{t.cards.empty}</Empty>
         )}
         {cards?.map((c) => (
           <div className={`card${c.isPrimary ? ' primary-card' : ''}`} key={c.id}>
