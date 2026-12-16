@@ -83,13 +83,20 @@ export const en: Dict = {
     topicGeneral: 'The group itself (General)',
     topicHint: 'If a topic is missing, post any message in it or send /obeti there — then the bot will see it.',
     confirmTopic: (group, topic) => `Send bills in “${group}” to “${topic}”? This changes it for every member of the group.`,
-    about: 'About',
-    appName: 'Name',
+    confirmGroupLanguage: (group, language) =>
+      `Change the table language in “${group}” to ${language}? This changes it for every member of the group.`,
+  },
+  about: {
+    title: 'About',
+    tagline: 'Split the lunch bill in your group and keep track of debts',
     version: 'Version',
     updated: 'Updated',
     author: 'Author',
-    confirmGroupLanguage: (group, language) =>
-      `Change the table language in “${group}” to ${language}? This changes it for every member of the group.`,
+    newBadge: 'new',
+    whatsNew: 'New in this version',
+    allVersions: 'All versions',
+    versionsTitle: 'Version history',
+    currentBadge: 'current',
   },
   feedback: {
     title: 'Feedback',

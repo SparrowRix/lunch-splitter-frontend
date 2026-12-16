@@ -84,13 +84,20 @@ export const uz = {
     topicHint: 'Mavzu ro‘yxatda yo‘q bo‘lsa, o‘sha mavzuda biror xabar yozing yoki u yerda /obeti buyrug‘ini yuboring — bot uni shunda ko‘radi.',
     confirmTopic: (group: string, topic: string) =>
       `«${group}» guruhida cheklar endi «${topic}» ga yuborilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
-    about: 'Ilova haqida',
-    appName: 'Nomi',
+    confirmGroupLanguage: (group: string, language: string) =>
+      `«${group}» guruhidagi jadval tili ${language} tiliga o‘zgartirilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
+  },
+  about: {
+    title: 'Ilova haqida',
+    tagline: 'Tushlik chekini guruhda bo‘lish va qarzlarni kuzatish',
     version: 'Versiya',
     updated: 'Yangilangan',
     author: 'Muallif',
-    confirmGroupLanguage: (group: string, language: string) =>
-      `«${group}» guruhidagi jadval tili ${language} tiliga o‘zgartirilsinmi? Bu guruhning barcha a’zolari uchun o‘zgaradi.`,
+    newBadge: 'yangi',
+    whatsNew: 'Bu versiyada yangi',
+    allVersions: 'Barcha versiyalar',
+    versionsTitle: 'Versiyalar tarixi',
+    currentBadge: 'joriy',
   },
   feedback: {
     title: 'Fikr bildirish',

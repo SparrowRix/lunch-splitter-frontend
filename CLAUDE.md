@@ -142,8 +142,13 @@ pnpm build       # tsc + vite build → dist/
   `api.feedback` → бот присылает автору (см. backend). Оба языка меняются там же;
   перед сменой языка таблицы — подтверждение: изменение увидят все участники группы.
   Там же: выбор темы форума для чеков (блок виден, только если бот знает темы группы;
-  тоже с подтверждением) и «Ilova haqida» — версия из `package.json` и дата сборки
-  (`__APP_VERSION__`, `__BUILD_DATE__` из `vite.config.ts`), автор — константа `AUTHOR`.
+  тоже с подтверждением).
+- `screens/About.tsx` — «Ilova haqida» (значок «i» в шапке главной): версия из
+  `package.json` и дата сборки (`__APP_VERSION__`, `__BUILD_DATE__` из `vite.config.ts`),
+  автор — константа `AUTHOR`, «Bu versiyada yangi»; нажатие на версию — «Versiyalar
+  tarixi» (`Versions`). Список изменений — `src/changelog.ts` (три языка, новая версия сверху).
+  **После каждого изменения приложения поднимать `version` в `package.json` и добавлять
+  запись в `changelog.ts`** (номер первой записи = версия в package.json).
 - «Excel hisobot» в «Statistika»: «Shu oy» / «O‘tgan oy» → `api.report`, файл приходит в
   личку от бота (скачивание из Mini App в Telegram ненадёжно).
 - `localStorage` — только для удобства (последняя группа, язык), всё в try/catch.

@@ -474,6 +474,80 @@ html[data-theme='dark'] button.choice-row .check-mark {
   color: var(--link);
 }
 
+/* «Ilova haqida» и «Versiyalar tarixi» */
+.about-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 0 20px;
+}
+
+.about-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  background: var(--hero);
+  color: var(--hero-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.about-name {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+ul.change-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+ul.change-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+ul.change-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.card.version-current {
+  background: var(--hero);
+  color: var(--hero-text);
+  box-shadow: inset 0 0 0 1px var(--hero-border);
+}
+
+.card.version-current .hint {
+  color: var(--hero-hint);
+}
+
+.card.version-current ul.change-list li::before {
+  background: var(--hero-paid);
+}
+
+.badge.version-badge {
+  background: var(--hero-paid);
+  color: #14161a;
+}
+
 .tabs button .icon-svg {
   display: inline-block;
   vertical-align: -3px;
@@ -790,8 +864,13 @@ table.split td.num {
 
 /* ---------- Главная (A · Balans) ---------- */
 
+/* В шапке главной три круглые кнопки — промежутки поуже, чтобы «Salom, имя» поместилось. */
 .home-top {
-  gap: 12px;
+  gap: 8px;
+}
+
+.home-top .avatar {
+  margin-right: 4px;
 }
 
 .avatar {

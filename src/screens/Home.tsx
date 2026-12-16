@@ -6,7 +6,7 @@ import { Empty, Spinner } from '../components/ui';
 import { initials, money } from '../format';
 import { useT } from '../i18n';
 
-export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills' | 'feedback';
+export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills' | 'feedback' | 'about';
 
 /** «Alisher Valiyev» → «Alisher»: в шапке рядом две кнопки, полное имя не помещается. */
 function firstName(fullName: string): string {
@@ -18,7 +18,7 @@ const RECENT_ON_HOME = 5;
 
 /**
  * Главная (вариант A · Balans): «Salom, имя» и название группы (выбирается в
- * настройках), кнопки «Fikr bildirish» и настроек; тёмная карточка с балансом по
+ * настройках), кнопки «Fikr bildirish», «Ilova haqida» и настроек; тёмная карточка с балансом по
  * этой группе (мне должны − я должен) и двумя суммами — «Qarzlarim» и «Menga
  * qarz»; три кнопки «Statistika», «Kartalarim», «Cheklar»; «So‘nggi cheklar» группы.
  * «Yangi chek» — одна кнопка внизу, её рисует App.
@@ -86,6 +86,9 @@ export function Home({
         </div>
         <button className="round" aria-label={t.feedback.title} title={t.feedback.title} onClick={() => onOpen('feedback')}>
           <Icon name="feedback" />
+        </button>
+        <button className="round" aria-label={t.about.title} title={t.about.title} onClick={() => onOpen('about')}>
+          <Icon name="info" />
         </button>
         {/* Группа, тема, язык приложения, язык таблицы в группе и тема для чеков — в настройках. */}
         <button className="round" aria-label={t.settings.title} title={t.settings.title} onClick={() => onOpen('settings')}>

@@ -91,13 +91,20 @@ export const ru: Dict = {
     topicHint: 'Если темы нет в списке, напишите в ней любое сообщение или отправьте там команду /obeti — тогда бот её увидит.',
     confirmTopic: (group, topic) =>
       `Отправлять чеки в группе «${group}» в «${topic}»? Это изменится для всех участников группы.`,
-    about: 'О приложении',
-    appName: 'Название',
+    confirmGroupLanguage: (group, language) =>
+      `Сменить язык таблицы в группе «${group}» на ${language}? Это изменится для всех участников группы.`,
+  },
+  about: {
+    title: 'О приложении',
+    tagline: 'Делим счёт за обед в группе и следим за долгами',
     version: 'Версия',
     updated: 'Обновлено',
     author: 'Автор',
-    confirmGroupLanguage: (group, language) =>
-      `Сменить язык таблицы в группе «${group}» на ${language}? Это изменится для всех участников группы.`,
+    newBadge: 'новое',
+    whatsNew: 'Что нового в этой версии',
+    allVersions: 'Все версии',
+    versionsTitle: 'История версий',
+    currentBadge: 'текущая',
   },
   feedback: {
     title: 'Обратная связь',

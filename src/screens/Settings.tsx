@@ -2,21 +2,15 @@ import { useEffect, useState } from 'react';
 import { api, GroupTopics, Me } from '../api';
 import { Icon, IconName } from '../components/icons';
 import { ScreenHeader, useToast } from '../components/ui';
-import { date, initials } from '../format';
+import { initials } from '../format';
 import { Lang, LANG_LABELS, LANGS, useLang, useT } from '../i18n';
-import { confirmAction, haptic, openTelegramLink, setThemePref, ThemePref, themePref } from '../telegram';
+import { confirmAction, haptic, setThemePref, ThemePref, themePref } from '../telegram';
 
 const THEMES: { pref: ThemePref; icon: IconName }[] = [
   { pref: 'auto', icon: 'auto' },
   { pref: 'light', icon: 'sun' },
   { pref: 'dark', icon: 'moon' },
 ];
-
-/**
- * Автор приложения для раздела «Ilova haqida»: имя и, если есть, ссылка
- * (например, на Telegram). null — строка «Muallif» не показывается.
- */
-const AUTHOR: { name: string; url?: string } | null = { name: '@DevAlisher', url: 'https://t.me/DevAlisher' };
 
 /**
  * «Sozlamalar»: какая группа на главной, светлая/тёмная тема (только на этом
@@ -204,40 +198,6 @@ export function Settings({
           </>
         )}
 
-        <h2>{t.settings.about}</h2>
-        <div className="card">
-          <div className="list-row row between">
-            <span className="hint">{t.settings.appName}</span>
-            <span>Tushlik hisobi</span>
-          </div>
-          <div className="list-row row between">
-            <span className="hint">{t.settings.version}</span>
-            <span>{__APP_VERSION__}</span>
-          </div>
-          <div className="list-row row between">
-            <span className="hint">{t.settings.updated}</span>
-            <span>{date(__BUILD_DATE__)}</span>
-          </div>
-          {AUTHOR && (
-            <div className="list-row row between">
-              <span className="hint">{t.settings.author}</span>
-              {AUTHOR.url ? (
-                <a
-                  href={AUTHOR.url}
-                  onClick={(e) => {
-                    // В Telegram ссылка t.me открывает профиль в самом клиенте, а не в браузере.
-                    e.preventDefault();
-                    openTelegramLink(AUTHOR.url!);
-                  }}
-                >
-                  {AUTHOR.name}
-                </a>
-              ) : (
-                <span>{AUTHOR.name}</span>
-              )}
-            </div>
-          )}
-        </div>
       </div>
     </>
   );
