@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.1',
+    date: '2026-12-21',
+    items: {
+      uz: ['Bot chatidagi «Ilova» tugmasi telefonda ham ochiladi'],
+      ru: ['Кнопка «Ilova» в чате с ботом открывается и на телефоне'],
+      en: ['The “Ilova” button in the bot chat now opens on phones too'],
+    },
+  },
+  {
     version: '0.9.0',
     date: '2026-12-21',
     items: {
