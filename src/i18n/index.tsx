@@ -4,6 +4,8 @@ import { en } from './en';
 import { ru } from './ru';
 import { Dict, uz } from './uz';
 
+export type { Dict };
+
 /** Языки интерфейса; узбекский — основной. Те же, что на backend (src/i18n). */
 export const LANGS = ['uz', 'ru', 'en'] as const;
 export type Lang = (typeof LANGS)[number];

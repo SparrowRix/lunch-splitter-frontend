@@ -474,6 +474,214 @@ html[data-theme='dark'] button.choice-row .check-mark {
   color: var(--link);
 }
 
+/* «Admin panel» (только владельцу) */
+button.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-theme='dark'] button.admin-row {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.admin-row-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--hero);
+  color: var(--hero-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-row-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.admin-row-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--hint);
+  line-height: 18px;
+}
+
+.status-dot {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.status-dot.small {
+  width: 8px;
+  height: 8px;
+}
+
+.status-dot.warn {
+  background: #e0a63a;
+}
+
+.status-dot.error {
+  background: var(--danger);
+}
+
+.status-dot.new {
+  background: var(--accent);
+}
+
+.summary.admin-hero .status-dot.ok {
+  background: var(--hero-paid);
+}
+
+.summary.admin-hero .status-dot.error {
+  background: var(--hero-debt);
+}
+
+.summary .balance-tile {
+  cursor: default;
+}
+
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.meter span.high {
+  background: var(--danger);
+}
+
+.admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-tiles.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card.admin-tile {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.admin-tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-tile-value.debt {
+  color: var(--danger);
+}
+
+.admin-tile-value.warn {
+  color: var(--warning);
+}
+
+.admin-tile-value.accent {
+  color: var(--link);
+}
+
+.admin-bars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+  height: 72px;
+  margin-top: 10px;
+}
+
+.admin-bar {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 40%, var(--card));
+}
+
+.admin-bar.today {
+  background: var(--accent);
+}
+
+/* Не «.empty»: этот класс занят заглушкой Empty (с отступами). */
+.admin-bar.zero {
+  background: var(--line);
+}
+
+.admin-split {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.admin-split .ok {
+  background: var(--success);
+}
+
+.admin-split .warn {
+  background: #e0a63a;
+}
+
+.admin-split .error {
+  background: var(--danger);
+}
+
+.level-badge {
+  flex: none;
+  margin-top: 1px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.level-badge.info {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.level-badge.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.level-badge.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* «Ilova haqida» и «Versiyalar tarixi» */
 .about-head {
   display: flex;

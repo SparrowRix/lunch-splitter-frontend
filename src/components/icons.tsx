@@ -76,6 +76,8 @@ const PATHS = {
     </>
   ),
   moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
+  /** «Admin panel»: пульс. */
+  pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   /** «Ilova haqida». */
   info: (
     <>

@@ -24,6 +24,62 @@ export interface Me {
   groups: { id: string; title: string; language: Lang }[];
   startGroupId: string | null;
   features: { receiptRecognition: boolean };
+  /** Владелец сервиса: на главной видна строка «Admin panel». */
+  isAdmin?: boolean;
+}
+
+export type HealthStatus = 'ok' | 'warn' | 'error';
+
+export interface AdminStatus {
+  status: HealthStatus;
+  errors1h: number;
+  warns1h: number;
+  backupStale: boolean;
+}
+
+export interface AdminOverview {
+  health: AdminStatus;
+  app: { startedAt: string; uptimeSec: number; hostUptimeSec: number };
+  server: {
+    memTotal: number;
+    memUsed: number;
+    diskTotal: number | null;
+    diskUsed: number | null;
+    dbBytes: number;
+    backup: { at: string; bytes: number } | null;
+    recognition: boolean;
+    certValidTo: string | null;
+  };
+  usage: {
+    groups: number;
+    activeGroups30d: number;
+    users: number;
+    guests: number;
+    bills: number;
+    bills7d: number;
+    pendingPayments: number;
+    billsByDay: { day: string; count: number }[];
+  };
+  groups: { title: string; members: number; bills: number; lastBillAt: string | null }[];
+}
+
+export interface AdminEvents {
+  errors24h: number;
+  warns24h: number;
+  newFeedback: number;
+  events: { id: string; level: 'INFO' | 'WARN' | 'ERROR'; source: string; message: string; createdAt: string }[];
+  recognition: { ok: number; error: number; unavailable: number; limit: number; avgMs: number | null };
+  feedback: {
+    id: string;
+    kind: FeedbackKind;
+    text: string;
+    groupTitle: string | null;
+    createdAt: string;
+    isNew: boolean;
+    name: string;
+    username: string | null;
+    telegramId: number | null;
+  }[];
 }
 
 export interface RecognizedReceipt {
@@ -315,6 +371,10 @@ export const api = {
     groupId?: string;
     app?: { version?: string; language?: string; theme?: string };
   }) => request<{ sent: boolean }>('POST', '/feedback', body),
+  /** «Admin panel» — только владельцу (иначе 403). */
+  adminStatus: () => request<AdminStatus>('GET', '/admin/status'),
+  adminOverview: () => request<AdminOverview>('GET', '/admin/overview'),
+  adminEvents: () => request<AdminEvents>('GET', '/admin/events'),
 };
 
 export type FeedbackKind = 'bug' | 'idea' | 'other';

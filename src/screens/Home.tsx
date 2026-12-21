@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
+import { AdminStatus, api, Me, MyDebt, OwedToMeBill, RecentBill } from '../api';
+import { statusText } from './Admin';
 import { BillRow } from '../components/BillRow';
 import { Icon } from '../components/icons';
 import { Empty, Spinner } from '../components/ui';
 import { initials, money } from '../format';
 import { useT } from '../i18n';
 
-export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills' | 'feedback' | 'about';
+export type HomeTarget = 'debts' | 'owed' | 'stats' | 'cards' | 'settings' | 'bills' | 'feedback' | 'about' | 'admin';
 
 /** «Alisher Valiyev» → «Alisher»: в шапке рядом две кнопки, полное имя не помещается. */
 function firstName(fullName: string): string {
@@ -45,6 +46,13 @@ export function Home({
       .then(setDebts)
       .catch((e) => setError((e as Error).message));
   }, []);
+
+  // Владельцу — светофор «Admin panel»; не загрузился — строка просто без статуса.
+  const [admin, setAdmin] = useState<AdminStatus | null>(null);
+  useEffect(() => {
+    if (!me.isAdmin) return;
+    api.adminStatus().then(setAdmin, () => undefined);
+  }, [me.isAdmin]);
 
   useEffect(() => {
     setBills(null);
@@ -151,6 +159,24 @@ export function Home({
             {t.bills.title}
           </button>
         </div>
+
+        {me.isAdmin && (
+          <button className="admin-row" onClick={() => onOpen('admin')}>
+            <span className="admin-row-icon" aria-hidden="true">
+              <Icon name="pulse" size={22} />
+            </span>
+            <span className="grow">
+              <span className="admin-row-title">{t.admin.title}</span>
+              <span className="admin-row-hint">
+                {admin && <span className={`status-dot small ${admin.status}`} aria-hidden="true" />}
+                {admin ? statusText(admin.status, admin, t) : t.admin.rowHint}
+              </span>
+            </span>
+            <span className="hint">
+              <Icon name="chevronRight" size={18} stroke={2.4} />
+            </span>
+          </button>
+        )}
 
         <div className="section-head">
           <h2>{t.home.recentBills}</h2>

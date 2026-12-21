@@ -4,6 +4,7 @@ import { Icon } from './components/icons';
 import { Empty, Spinner } from './components/ui';
 import { Lang, useLang, useT } from './i18n';
 import { About, Versions } from './screens/About';
+import { Admin } from './screens/Admin';
 import { Balance } from './screens/Balance';
 import { BillDetails } from './screens/BillDetails';
 import { Bills } from './screens/Bills';
@@ -40,6 +41,7 @@ type Screen =
   | { name: 'settings' }
   | { name: 'feedback' }
   | { name: 'about' }
+  | { name: 'admin' }
   | { name: 'versions' }
   | { name: 'debts' }
   | { name: 'owed' }
@@ -144,6 +146,8 @@ export function App() {
       return <Balance tab="owedToMe" initialGroupId={groupId} onClose={back} onOpenBill={openBill} />;
     case 'feedback':
       return <Feedback groupId={groupId} onClose={back} />;
+    case 'admin':
+      return <Admin onClose={back} />;
     case 'about':
       return <About onClose={back} onVersions={() => push({ name: 'versions' })} />;
     case 'versions':

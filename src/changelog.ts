@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-21',
+    items: {
+      uz: ['Ilova egasi uchun «Admin panel»: server holati, foydalanish, xatolar va fikrlar', 'Xavfsizlik: yangi himoya sarlavhalari'],
+      ru: ['«Админ-панель» для владельца: состояние сервера, использование, ошибки и отзывы', 'Безопасность: новые защитные заголовки'],
+      en: ['“Admin panel” for the owner: server health, usage, errors and feedback', 'Security: new protective headers'],
+    },
+  },
+  {
     version: '0.8.0',
     date: '2026-12-16',
     items: {
