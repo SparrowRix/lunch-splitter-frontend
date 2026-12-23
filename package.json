@@ -1,6 +1,6 @@
 {
   "name": "lunch-splitter-webapp",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "type": "module",
   "description": "Telegram Mini App: creating lunch bills and tracking debts",

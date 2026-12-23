@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.2',
+    date: '2026-12-23',
+    items: {
+      uz: ['«Sevimli taomlar»ga «Umumiy» deb belgilangan taomlar (choy, non) qo‘shilmaydi'],
+      ru: ['«Umumiy» (общее на всех: чай, хлеб) больше не попадает в «Любимые блюда»'],
+      en: ['Items marked “Umumiy” (shared by all: tea, bread) no longer count as favourite dishes'],
+    },
+  },
+  {
     version: '0.9.1',
     date: '2026-12-21',
     items: {

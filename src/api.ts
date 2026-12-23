@@ -190,6 +190,8 @@ export interface BillDetails {
     name: string;
     quantity: number;
     totalPrice: number;
+    /** «Umumiy» — на всех поровну. */
+    shared: boolean;
     eaters: string[];
     /** Кто ел и с каким весом — по ним заполняется форма правки. */
     shares: { userId: string; ratio: number }[];
@@ -229,6 +231,8 @@ export interface BillItemBody {
   name: string;
   quantity?: number;
   totalPrice: number;
+  /** «Umumiy»: сервер не считает такое блюдо в «Sevimli taomlar». */
+  shared?: boolean;
   shares: { participant: string; ratio?: number }[];
 }
 

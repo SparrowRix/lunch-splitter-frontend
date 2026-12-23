@@ -190,7 +190,7 @@ export function NewBill({
           price: money(exact ? unit : it.totalPrice),
           mode,
           parts: Object.fromEntries(it.shares.map((s) => [s.userId, s.ratio])),
-          shared: false,
+          shared: it.shared ?? false,
         };
       }),
     );
@@ -453,6 +453,7 @@ export function NewBill({
         name: it.name.trim(),
         quantity: parseQuantity(it.quantity) ?? 1,
         totalPrice: itemTotal(it) ?? 0,
+        ...(it.shared ? { shared: true } : {}),
         shares: eatersOf(it, participants).map((participant) => ({
           participant,
           ...(it.mode === 'equal' ? {} : { ratio: it.parts[participant] }),
