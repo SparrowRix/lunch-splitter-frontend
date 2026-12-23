@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.3',
+    date: '2026-12-23',
+    items: {
+      uz: ['Statistikada «Ko‘p chek kiritadiganlar» ro‘yxati'],
+      ru: ['В статистике — список «Кто чаще вносит чеки»'],
+      en: ['Statistics: “Who adds bills most often” list'],
+    },
+  },
+  {
     version: '0.9.2',
     date: '2026-12-23',
     items: {

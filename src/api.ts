@@ -225,6 +225,8 @@ export interface GroupStats {
   buckets: { label: string; from: string; amount: number }[];
   topDishes: { name: string; count: number }[];
   topPayers: { name: string; isMe: boolean; times: number; amount: number }[];
+  /** Кто чаще вносит чеки. */
+  topCreators: { name: string; isMe: boolean; count: number }[];
 }
 
 export interface BillItemBody {

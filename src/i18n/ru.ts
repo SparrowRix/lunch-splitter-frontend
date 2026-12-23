@@ -263,6 +263,8 @@ export const ru: Dict = {
     chartLabel: 'График расходов',
     favouriteDishes: 'Любимые блюда',
     topPayers: 'Кто чаще платит',
+    topCreators: 'Кто чаще вносит чеки',
+    billsEntered: (n: number) => `${n} ${plural(n, 'чек', 'чека', 'чеков')}`,
   },
   newBill: {
     steps: ['Кто обедал?', 'Блюда', 'Кто платил?', 'Проверка'],

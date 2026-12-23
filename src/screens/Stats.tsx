@@ -145,6 +145,23 @@ export function Stats({ groupId, onClose }: { groupId: string; onClose: () => vo
                 </div>
               </>
             )}
+
+            {stats.topCreators.length > 0 && (
+              <>
+                <h2>{t.stats.topCreators}</h2>
+                <div className="card">
+                  {stats.topCreators.map((p, i) => (
+                    <div className="list-row row between" key={`${p.name}-${i}`}>
+                      <div className="grow ellipsis">
+                        {p.name}
+                        {p.isMe && <span className="hint"> ({t.common.you})</span>}
+                      </div>
+                      <span className="amount">{t.stats.billsEntered(p.count)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 

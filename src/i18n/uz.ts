@@ -260,6 +260,8 @@ export const uz = {
     chartLabel: 'Sarf grafigi',
     favouriteDishes: 'Sevimli taomlar',
     topPayers: 'Ko‘p to‘laydiganlar',
+    topCreators: 'Ko‘p chek kiritadiganlar',
+    billsEntered: (n: number) => `${n} ta chek`,
   },
   newBill: {
     steps: ['Kimlar tushlik qildi?', 'Taomlar', 'Kim to‘ladi?', 'Tekshirish'],

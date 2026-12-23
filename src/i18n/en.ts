@@ -256,6 +256,8 @@ export const en: Dict = {
     chartLabel: 'Spending chart',
     favouriteDishes: 'Favourite dishes',
     topPayers: 'Who pays most often',
+    topCreators: 'Who adds bills most often',
+    billsEntered: (n: number) => `${n} bill${s(n)}`,
   },
   newBill: {
     steps: ['Who had lunch?', 'Dishes', 'Who paid?', 'Review'],
