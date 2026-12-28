@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.5',
+    date: '2026-12-28',
+    items: {
+      uz: ['Chekni o‘qish uchun zaxira xizmat: asosiy band bo‘lsa, chekni boshqasi o‘qiydi'],
+      ru: ['Запасной сервис распознавания чеков: если основной перегружен, чек читает другой'],
+      en: ['Backup receipt scanning service: if the main one is overloaded, another reads the receipt'],
+    },
+  },
+  {
     version: '0.9.4',
     date: '2026-12-28',
     items: {
