@@ -227,6 +227,14 @@ export const uz = {
     edited: 'o‘zgartirildi',
     confirmDelete: 'Chek butunlay o‘chirilsinmi? Qarzlar va guruhdagi jadval ham o‘chadi.',
     deleted: 'Chek o‘chirildi',
+    publishPending: 'Jadval guruhga yuborilmoqda. Aloqa uzilsa, bot o‘zi qayta urinadi.',
+    publishFailed: 'Jadval guruhga yuborilmadi.',
+    publishUnknown: 'Aloqa uzildi: jadval guruhga yetib borgan bo‘lishi ham mumkin. Avval guruhni tekshiring.',
+    resend: 'Qayta yuborish',
+    resending: 'Yuborilmoqda…',
+    resent: 'Jadval guruhga yuborildi',
+    resendFailed: 'Guruhga yuborib bo‘lmadi',
+    confirmResend: 'Guruhni tekshirdingizmi? Jadval yetib borgan bo‘lsa, ikkinchi nusxasi chiqadi. Qayta yuborilsinmi?',
   },
   cards: {
     title: 'Mening kartalarim',
@@ -290,6 +298,8 @@ export const uz = {
     publishPending:
       'Telegram sekin javob bermoqda — jadval guruhda biroz keyinroq paydo bo‘ladi. Qarzlar ilovada allaqachon ko‘rinadi.',
     publishFailed: 'Guruhga yuborib bo‘lmadi, lekin qarzlar ilovada ko‘rinadi.',
+    publishUnknown:
+      'Aloqa uzildi: jadval guruhga yetib borgan bo‘lishi ham mumkin. Avval guruhni tekshiring. Qarzlar ilovada ko‘rinadi.',
     addGuest: 'Mehmon qo‘shish',
     guestName: 'Ismi',
     guestUsername: '@username (ixtiyoriy)',

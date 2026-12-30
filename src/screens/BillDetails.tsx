@@ -6,6 +6,8 @@ import { date, money } from '../format';
 import { useT } from '../i18n';
 import { confirmAction, haptic } from '../telegram';
 
+const PENDING_REFRESH_MS = 5_000;
+
 /**
  * «Chek tafsiloti»: кто платил, блюда, обслуживание, итог и доли участников
  * (красным — ещё должен, зелёным — вернул). Должнику — «To‘ladim» прямо здесь.
@@ -24,6 +26,7 @@ export function BillDetails({
   const [bill, setBill] = useState<Details | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +48,14 @@ export function BillDetails({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Бот ещё отправляет таблицу — обновляем, пока не станет ясно, дошла ли она.
+  const pending = bill?.publishStatus === 'PENDING';
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => void load(), PENDING_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [pending, load]);
 
   const me = bill?.participants.find((p) => p.isMe && !p.isPayer);
   const mine = me;
@@ -103,6 +114,26 @@ export function BillDetails({
     }
   };
 
+  const resend = async () => {
+    if (!bill) return;
+    const force = bill.publishStatus === 'UNKNOWN';
+    if (force && !(await confirmAction(t.bill.confirmResend))) return;
+    setBusy(true);
+    setResending(true);
+    try {
+      const outcome = await api.resendBill(bill.billId, force);
+      haptic(outcome.published ? 'success' : 'error');
+      toast(outcome.published ? t.bill.resent : outcome.publishPending ? t.bill.publishPending : t.bill.resendFailed);
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      await load();
+      setResending(false);
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!bill || !(await confirmAction(t.bill.confirmDelete))) return;
     setBusy(true);
@@ -150,6 +181,22 @@ export function BillDetails({
                 </div>
               )}
             </div>
+
+            {bill.publishStatus !== 'SENT' && (
+              <div className="notice">
+                {bill.publishStatus === 'PENDING'
+                  ? t.bill.publishPending
+                  : bill.publishStatus === 'UNKNOWN'
+                    ? t.bill.publishUnknown
+                    : t.bill.publishFailed}
+                {bill.canResend && (
+                  <button className="secondary" style={{ marginTop: 10 }} disabled={busy} onClick={resend}>
+                    <Icon name="send" size={18} />
+                    {resending ? t.bill.resending : t.bill.resend}
+                  </button>
+                )}
+              </div>
+            )}
 
             {me && me.status === 'PENDING' && (
               <div className="card">

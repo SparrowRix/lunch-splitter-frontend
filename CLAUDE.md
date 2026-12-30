@@ -57,6 +57,10 @@ pnpm build       # tsc + vite build → dist/
   «🗑 O‘chirish» (`canDelete`: никто ещё не оплатил). Если чек исправили после моей
   оплаты (`adjustment`), сверху карточка «Chek o‘zgartirildi» с суммой разницы и кнопкой
   «Farq to‘g‘irlandi»; у участников с разницей — подпись «farq ±N».
+  Таблица не дошла до группы (`publishStatus`) — сверху предупреждение; создателю и
+  плательщику (`canResend`) — «Qayta yuborish» (`api.resendBill`; для `UNKNOWN` —
+  подтверждение: таблица могла дойти). Пока бот отправляет сам (`PENDING`), экран
+  обновляется раз в 5 с. Та же кнопка — на последнем экране `NewBill`.
 - `screens/Stats.tsx` — «Statistika» группы: Hafta/Oy/Yil, Tushlikka sarf,
   O‘rtacha tushlik, Tushliklar, Siz to‘lagan N marta, столбцы по дням/неделям/месяцам,
   «Sevimli taomlar», «Ko‘p to‘laydiganlar».

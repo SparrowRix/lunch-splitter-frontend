@@ -224,6 +224,14 @@ export const en: Dict = {
     edited: 'edited',
     confirmDelete: 'Delete this bill for good? Its debts and the table in the group will be removed too.',
     deleted: 'Bill deleted',
+    publishPending: 'The table is being sent to the group. If the connection drops, the bot will retry by itself.',
+    publishFailed: 'The table was not sent to the group.',
+    publishUnknown: 'The connection dropped: the table may have reached the group. Check the group first.',
+    resend: 'Send again',
+    resending: 'Sending…',
+    resent: 'The table was sent to the group',
+    resendFailed: 'Could not send to the group',
+    confirmResend: 'Did you check the group? If the table got there, a second copy will appear. Send again?',
   },
   cards: {
     title: 'My cards',
@@ -286,6 +294,8 @@ export const en: Dict = {
     publishPending:
       'Telegram is responding slowly — the table will appear in the group a bit later. Debts are already visible in the app.',
     publishFailed: 'Could not send to the group, but debts are visible in the app.',
+    publishUnknown:
+      'The connection dropped: the table may have reached the group. Check the group first. Debts are visible in the app.',
     addGuest: 'Add a guest',
     guestName: 'Name',
     guestUsername: '@username (optional)',

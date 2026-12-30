@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, SplitResult } from '../api';
+import { api, BillDetails, Card, CreateBillBody, GroupMembers, Member, PublishOutcome, SplitResult } from '../api';
 import { Icon } from '../components/icons';
 import { ScreenHeader, Spinner, useToast } from '../components/ui';
 import { card as formatCard, groupAmountInput, groupCardInput, money, parseAmount, parseQuantity } from '../format';
 import { useT } from '../i18n';
 import { prepareReceiptImage } from '../image';
-import { haptic, setClosingConfirmation } from '../telegram';
+import { confirmAction, haptic, setClosingConfirmation } from '../telegram';
 
 interface Guest {
   key: string;
@@ -132,12 +132,8 @@ export function NewBill({
   const [preview, setPreview] = useState<SplitResult | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<{
-    published: boolean;
-    publishPending?: boolean;
-    publishError?: string;
-    totalAmount: number;
-  } | null>(null);
+  const [result, setResult] = useState<({ billId: string; totalAmount: number } & PublishOutcome) | null>(null);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     Promise.all([api.members(groupId), editBillId ? api.bill(editBillId) : null])
@@ -513,6 +509,24 @@ export function NewBill({
     return name;
   };
 
+  /** Чек сохранён, но таблица до группы не дошла — отправить ещё раз. */
+  const resend = async () => {
+    if (!result) return;
+    const force = result.publishStatus === 'UNKNOWN';
+    if (force && !(await confirmAction(t.bill.confirmResend))) return;
+    setResending(true);
+    try {
+      const outcome = await api.resendBill(result.billId, force);
+      haptic(outcome.published ? 'success' : 'error');
+      setResult({ billId: result.billId, totalAmount: result.totalAmount, ...outcome });
+    } catch (e) {
+      haptic('error');
+      toast((e as Error).message);
+    } finally {
+      setResending(false);
+    }
+  };
+
   const goBack = () => (step === 0 ? onClose() : setStep(step - 1));
 
   if (loadError) {
@@ -542,11 +556,19 @@ export function NewBill({
                 : t.newBill.published
               : result.publishPending
                 ? t.newBill.publishPending
-                : t.newBill.publishFailed}
+                : result.publishStatus === 'UNKNOWN'
+                  ? t.newBill.publishUnknown
+                  : t.newBill.publishFailed}
           </p>
           {!result.published && result.publishError && <div className="notice">{result.publishError}</div>}
         </div>
-        <button className="primary" onClick={onClose}>
+        {result.publishStatus && (
+          <button className="secondary" style={{ marginBottom: 10 }} disabled={resending} onClick={resend}>
+            <Icon name="send" size={18} />
+            {resending ? t.bill.resending : t.bill.resend}
+          </button>
+        )}
+        <button className="primary" disabled={resending} onClick={onClose}>
           {t.common.done}
         </button>
       </div>

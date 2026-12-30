@@ -15,6 +15,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.6',
+    date: '2026-12-30',
+    items: {
+      uz: ['Aloqa uzilsa, bot chekni guruhga o‘zi qayta yuboradi', 'Guruhga yetib bormagan chekda «Qayta yuborish» tugmasi'],
+      ru: ['Если связь оборвалась, бот сам отправит чек в группу ещё раз', 'Кнопка «Отправить ещё раз» у чека, который не дошёл до группы'],
+      en: ['If the connection drops, the bot sends the bill to the group again by itself', '“Send again” button on a bill that did not reach the group'],
+    },
+  },
+  {
     version: '0.9.5',
     date: '2026-12-28',
     items: {

@@ -162,6 +162,17 @@ export interface RecentBill {
   myStatus: PaymentStatus | null;
 }
 
+/** PENDING — бот отправляет или повторит сам; UNKNOWN — таблица могла дойти до группы. */
+export type PublishStatus = 'SENT' | 'PENDING' | 'FAILED' | 'UNKNOWN';
+
+/** Итог отправки таблицы в группу. publishStatus — отправить теперь можно только кнопкой. */
+export interface PublishOutcome {
+  published: boolean;
+  publishPending?: boolean;
+  publishError?: string;
+  publishStatus?: 'FAILED' | 'UNKNOWN';
+}
+
 export interface BillDetails {
   billId: string;
   groupId: string;
@@ -185,6 +196,10 @@ export interface BillDetails {
   canEdit: boolean;
   /** Удалить — они же и только пока никто не оплатил. */
   canDelete: boolean;
+  /** Дошла ли таблица до группы. */
+  publishStatus: PublishStatus;
+  /** «Qayta yuborish»: создателю чека и плательщику, если таблицы в группе нет. */
+  canResend: boolean;
   hasReceiptImage: boolean;
   items: {
     name: string;
@@ -323,7 +338,7 @@ export const api = {
   preview: (groupId: string, body: CalculationBody) =>
     request<SplitResult>('POST', `/groups/${groupId}/bills/preview`, body),
   createBill: (groupId: string, body: CreateBillBody) =>
-    request<{ billId: string; totalAmount: number; published: boolean; publishPending?: boolean; publishError?: string }>(
+    request<{ billId: string; totalAmount: number } & PublishOutcome>(
       'POST',
       `/groups/${groupId}/bills`,
       body,
@@ -357,7 +372,7 @@ export const api = {
     return response.blob();
   },
   updateBill: (billId: string, body: CreateBillBody) =>
-    request<{ billId: string; totalAmount: number; published: boolean; publishPending?: boolean; publishError?: string }>(
+    request<{ billId: string; totalAmount: number } & PublishOutcome>(
       'PUT',
       `/bills/${billId}`,
       body,
@@ -365,6 +380,8 @@ export const api = {
   /** «Farq to‘g‘irlandi»: разницу после правки чека я доплатил или получил обратно. */
   resolveAdjustment: (billId: string) =>
     request<{ result: string; message: string }>('POST', `/bills/${billId}/adjustment/resolve`),
+  /** «Qayta yuborish»; force — чек мог дойти, но человек проверил группу. */
+  resendBill: (billId: string, force: boolean) => request<PublishOutcome>('POST', `/bills/${billId}/publish`, { force }),
   deleteBill: (billId: string) => request<{ deleted: boolean }>('DELETE', `/bills/${billId}`),
   stats: (groupId: string, period: StatsPeriod) => request<GroupStats>('GET', `/groups/${groupId}/stats?period=${period}`),
   pay: (billId: string) => request<{ result: string; message: string }>('POST', `/bills/${billId}/pay`),
